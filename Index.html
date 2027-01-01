@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>801 班級事務登記與導師看板系統</title>
+  <style>
+    :root {
+      --bg: #f8fafc; --card: #ffffff; --text: #0f172a; --muted: #64748b; --border: #e2e8f0;
+      --primary: #4f46e5; --primary-hover: #4338ca; --primary-soft: #eef2ff;
+      --emerald: #059669; --emerald-soft: #ecfdf5; --emerald-border: #a7f3d0;
+      --rose: #e11d48; --rose-soft: #fff1f2; --rose-border: #fecdd3;
+      --amber: #d97706; --amber-soft: #fffbeb; --amber-border: #fde68a;
+      --slate-dark: #0f172a;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; line-height: 1.5;
+    }
+    button, input, select { font-family: inherit; }
+    button { cursor: pointer; border: none; background: none; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .hidden { display: none !important; }
+
+    header { position: sticky; top: 0; z-index: 30; background: rgba(255,255,255,0.96); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
+    .header-inner { max-width: 1280px; margin: 0 auto; padding: 0 20px; height: 62px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-icon { width: 36px; height: 36px; border-radius: 10px; background: var(--primary); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; flex-shrink: 0; }
+    .brand-title { font-size: 16px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+    .role-pill { font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 999px; background: var(--emerald-soft); color: #047857; border: 1px solid var(--emerald-border); }
+    .role-pill-public { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+    .nav-group { display: flex; align-items: center; gap: 4px; background: #f1f5f9; padding: 4px; border-radius: 12px; }
+    .nav-btn { padding: 6px 13px; border-radius: 9px; font-size: 13px; font-weight: 700; color: #475569; transition: all .15s; white-space: nowrap; }
+    .nav-btn:hover { color: var(--text); background: rgba(255,255,255,0.6); }
+    .nav-btn.active { background: #fff; color: var(--primary); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+
+    .mode-switch { display: inline-flex; background: #f1f5f9; padding: 3px; border-radius: 10px; border: 1px solid var(--border); }
+    .mode-btn { padding: 5px 11px; border-radius: 7px; font-size: 12px; font-weight: 700; color: #64748b; transition: .15s; }
+    .mode-btn.active { background: #fff; color: var(--primary); box-shadow: 0 1px 2px rgba(0,0,0,0.07); }
+
+    .airplay-fullscreen header { display: none !important; }
+    .airplay-fullscreen main { max-width: 100% !important; padding: 16px 24px !important; }
+    #exitFullscreenBtn { position: fixed; bottom: 20px; right: 20px; z-index: 50; background: rgba(15,23,42,0.92); color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 700; box-shadow: 0 8px 20px rgba(0,0,0,0.2); }
+
+    main { flex: 1; max-width: 1280px; width: 100%; margin: 0 auto; padding: 20px; }
+    .space-y > * + * { margin-top: 16px; }
+
+    .login-wrap { max-width: 480px; margin: 36px auto; }
+    .login-card { background: #fff; border: 1px solid var(--border); border-radius: 22px; padding: 32px 28px; box-shadow: 0 12px 32px rgba(15,23,42,0.06); }
+
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; box-shadow: 0 1px 2px rgba(15,23,42,0.04); }
+    .card-rose { border: 2px solid var(--rose-border); }
+    .airplay-bar { background: var(--slate-dark); color: #fff; border-radius: 16px; padding: 16px 22px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .airplay-slot { font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 6px; background: rgba(16,185,129,0.2); color: #6ee7b7; border: 1px solid rgba(52,211,153,0.35); }
+    .seg-control { display: inline-flex; background: #1e293b; padding: 4px; border-radius: 12px; border: 1px solid #334155; }
+    .seg-btn { padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: 700; color: #cbd5e1; }
+    .seg-btn.active { background: var(--primary); color: #fff; }
+
+    .btn-primary { background: var(--primary); color: #fff; padding: 9px 15px; border-radius: 10px; font-size: 13px; font-weight: 700; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary { background: #f1f5f9; color: #1e293b; padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; border: 1px solid var(--border); }
+    .btn-secondary:hover { background: #e2e8f0; }
+    .btn-emerald { background: var(--emerald); color: #fff; padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; }
+    .btn-emerald-soft { background: var(--emerald-soft); color: #047857; border: 1px solid var(--emerald-border); padding: 7px 12px; border-radius: 10px; font-size: 12px; font-weight: 700; }
+    .btn-rose { background: var(--rose); color: #fff; padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; }
+    .btn-rose-soft { background: var(--rose-soft); color: #be123c; border: 1px solid var(--rose-border); padding: 7px 12px; border-radius: 10px; font-size: 12px; font-weight: 700; }
+    .btn-amber { background: var(--amber); color: #fff; padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; }
+
+    .grid-12 { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; align-items: start; }
+    .col-8 { grid-column: span 8; } .col-4 { grid-column: span 4; } .col-5 { grid-column: span 5; } .col-7 { grid-column: span 7; }
+    .seat-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .stat-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+
+    @media (max-width: 1024px) {
+      .col-8, .col-4, .col-5, .col-7 { grid-column: span 12; }
+      .header-inner { height: auto; padding: 10px 14px; flex-wrap: wrap; }
+    }
+    @media (max-width: 680px) {
+      .seat-grid { grid-template-columns: repeat(3, 1fr); }
+      .stat-4, .grid-3 { grid-template-columns: repeat(2, 1fr); }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .podium { background: #1e293b; color: #fff; text-align: center; padding: 9px; border-radius: 12px; font-size: 13px; font-weight: 800; letter-spacing: 0.14em; }
+    .seat-card { text-align: left; padding: 10px; border-radius: 12px; border: 1px solid var(--border); transition: .12s; }
+    .seat-ok { background: #ecfdf5; border-color: #a7f3d0; color: #064e3b; }
+    .seat-rose { background: #fff1f2; border-color: #fda4af; color: #881337; }
+    .seat-amber { background: #fffbeb; border-color: #fcd34d; color: #78350f; }
+    .seat-slate { background: #f1f5f9; border-color: #cbd5e1; color: #475569; }
+    .pill { display: inline-block; padding: 2px 6px; border-radius: 5px; font-size: 10px; font-weight: 800; }
+    .pill-rose { background: #e11d48; color: #fff; } .pill-amber { background: #f59e0b; color: #fff; }
+    .pill-purple { background: #7c3aed; color: #fff; } .pill-slate { background: #64748b; color: #fff; }
+    .pill-emerald { background: #d1fae5; color: #065f46; }
+
+    .layer-btn { padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 700; background: #f1f5f9; color: #475569; }
+    .layer-btn.active { background: var(--primary); color: #fff; }
+    .missing-row { display: flex; align-items: center; justify-content: space-between; background: #fff1f2; border: 1px solid #fecdd3; border-radius: 12px; padding: 10px 12px; }
+    .seat-num-badge { width: 30px; height: 30px; border-radius: 8px; background: var(--rose); color: #fff; font-weight: 800; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; }
+
+    .scanner-box { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: #eef2ff; border: 2px solid #c7d2fe; border-radius: 14px; padding: 14px; }
+    .input-field { border: 1px solid #cbd5e1; background: #fff; border-radius: 10px; padding: 9px 12px; font-size: 14px; outline: none; width: 100%; }
+    .input-field:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79,70,229,0.15); }
+
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid #f1f5f9; font-size: 13.5px; }
+    th { background: #f8fafc; color: #64748b; font-size: 12px; font-weight: 800; }
+    tbody tr:hover { background: #f8fafc; }
+
+    .choice-btn { padding: 5px 11px; border-radius: 8px; font-size: 12px; font-weight: 700; border: 1px solid #e2e8f0; background: #fff; color: #94a3b8; margin-right: 4px; margin-bottom: 2px; transition: .12s; }
+    .choice-btn:hover { background: #f8fafc; color: #475569; }
+    .choice-ok { background: #d1fae5; color: #065f46; border-color: #6ee7b7; }
+    .choice-amber { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+    .choice-rose { background: #ffe4e6; color: #9f1239; border-color: #fda4af; }
+    .choice-slate { background: #e2e8f0; color: #334155; border-color: #94a3b8; }
+    .choice-sky { background: #e0f2fe; color: #075985; border-color: #7dd3fc; }
+
+    pre.email-pre { white-space: pre-wrap; font-family: inherit; font-size: 12.5px; line-height: 1.65; background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 12px; color: #334155; }
+
+    #syncIndicator { font-size: 11.5px; font-weight: 700; color: #059669; background: #ecfdf5; border: 1px solid #a7f3d0; padding: 4px 9px; border-radius: 999px; }
+    #toastContainer { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 60; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+    .toast { padding: 10px 18px; border-radius: 12px; color: #fff; font-size: 13px; font-weight: 700; box-shadow: 0 8px 20px rgba(0,0,0,0.18); transition: opacity .25s; }
+    .toast-info { background: #0f172a; } .toast-success { background: #059669; } .toast-warning { background: #d97706; } .toast-error { background: #e11d48; }
+
+    @media print {
+      header, #toastContainer, .no-print { display: none !important; }
+      body { background: #fff !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <header id="appHeader" class="hidden">
+    <div class="header-inner">
+      <div class="brand">
+        <div id="brandClassIcon" class="brand-icon">801</div>
+        <div class="brand-title">
+          <span id="brandTitleText">801 班級事務系統</span>
+          <span id="currentRoleBadge" class="role-pill">身分</span>
+        </div>
+      </div>
+
+      <nav id="teacherNav" class="nav-group hidden">
+        <button data-tview="airplay" class="nav-btn">大屏投影看板</button>
+        <button data-tview="admin" class="nav-btn">提醒＆週報＆帳密</button>
+        <button data-tview="cadre-switch" class="nav-btn">檢視各幹部登記</button>
+      </nav>
+
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span id="syncIndicator">雲端已同步</span>
+        <button id="manualRefreshBtn" class="btn-secondary" style="padding:5px 10px;font-size:12px;">↻ 重新整理</button>
+        <span id="sessionTimerBadge" class="hidden" style="font-size:12px;font-weight:800;padding:5px 10px;border-radius:999px;background:#fef3c7;color:#92400e;border:1px solid #fde68a;font-variant-numeric:tabular-nums;" title="無操作超過設定時間將自動登出">⏱ 10:00</span>
+        <button id="logoutBtn" class="btn-rose-soft">登出／切換身分</button>
+      </div>
+    </div>
+  </header>
+
+  <button id="exitFullscreenBtn" class="hidden">退出大屏投影模式</button>
+
+  <main>
+    <!-- ==================== VIEW 0: UNIFIED LOGIN PORTAL ==================== -->
+    <section id="view-login" class="login-wrap space-y">
+      <div class="login-card space-y">
+        <div style="text-align:center;">
+          <div id="loginClassIcon" style="width:54px;height:54px;margin:0 auto 12px;border-radius:16px;background:var(--primary);color:#fff;font-weight:800;font-size:20px;display:flex;align-items:center;justify-content:center;">801</div>
+          <h1 id="loginTitle" style="font-size:22px;font-weight:800;">801 班級事務系統</h1>
+          <p style="font-size:13px;color:#64748b;margin-top:4px;">輸入幹部或導師帳密，系統自動跳轉至專屬登記畫面</p>
+        </div>
+
+        <form id="loginForm" class="space-y">
+          <div>
+            <label style="font-size:12px;font-weight:800;color:#475569;display:block;margin-bottom:4px;">帳號</label>
+            <input id="loginAccount" type="text" required autocomplete="username" class="input-field" placeholder="請輸入幹部或導師帳號" />
+          </div>
+          <div>
+            <label style="font-size:12px;font-weight:800;color:#475569;display:block;margin-bottom:4px;">密碼</label>
+            <input id="loginPassword" type="password" required autocomplete="current-password" class="input-field" placeholder="請輸入專屬密碼" />
+          </div>
+          <button id="loginSubmitBtn" type="submit" class="btn-primary" style="width:100%;padding:12px;font-size:15px;">登入並前往專屬介面</button>
+        </form>
+
+        <div style="padding-top:14px;border-top:1px solid #f1f5f9;">
+          <div style="font-size:11.5px;font-weight:800;color:#94a3b8;margin-bottom:8px;text-align:center;">免登入唯讀入口</div>
+          <div class="grid-2">
+            <button id="openPublicAirplayBtn" class="btn-secondary" style="padding:10px;">📺 教室大屏投影看板</button>
+            <button id="openPublicContactBookBtn" class="btn-secondary" style="padding:10px;">📖 線上聯絡簿（家長/學生）</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TEACHER SUB-SELECTOR ==================== -->
+    <div id="teacherCadrePicker" class="hidden card" style="margin-bottom:16px;padding:12px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;background:#eef2ff;border-color:#c7d2fe;">
+      <div style="font-size:13.5px;font-weight:800;color:#3730a3;">導師檢視／補登模式：選擇幹部工作區</div>
+      <select id="teacherCadreSelect" class="input-field" style="width:auto;font-weight:700;">
+        <option value="book">聯絡簿長（07:30 聯絡簿繳交）</option>
+        <option value="attendance">副班長（07:50／午休出缺席）</option>
+        <option value="phone">風紀股長（07:30 手機繳交）</option>
+        <option value="exam">考試長（平板分數登記）</option>
+        <option value="notes">副學藝（聯絡簿事項）</option>
+        <option value="classroom">課堂老師登記紀錄</option>
+      </select>
+    </div>
+
+    <!-- ==================== WORKSPACE: AIRPLAY BIG SCREEN ==================== -->
+    <section id="view-airplay" class="workspace-panel hidden space-y">
+      <div class="airplay-bar">
+        <div>
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+            <span id="airplaySlotBadge" class="airplay-slot">07:50 晨間大屏投影</span>
+            <span id="airplayDateText" style="font-size:13px;color:#cbd5e1;">載入中...</span>
+          </div>
+          <h2 id="airplayHeading" style="font-size:20px;font-weight:800;">801 班級即時狀態看板</h2>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
+          <select id="simTimeSelect" aria-label="投影時段" style="background:#1e293b;color:#fff;border:1px solid #334155;border-radius:10px;padding:7px 10px;font-size:12.5px;font-weight:700;">
+            <option value="07:50">07:50 晨間投影</option>
+            <option value="16:00">16:00 放學投影</option>
+          </select>
+          <div class="seg-control">
+            <button id="viewTeacherBtn" class="seg-btn">教師視角</button>
+            <button id="viewStudentBtn" class="seg-btn">學生視角</button>
+          </div>
+          <button id="toggleFullscreenBtn" class="btn-primary">全螢幕投影</button>
+        </div>
+      </div>
+
+      <div class="grid-12">
+        <div class="col-8 card">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <h3 style="font-size:17px;font-weight:800;">班級座位表</h3>
+              <span id="perspectiveHint" style="font-size:12px;padding:3px 9px;border-radius:999px;background:#f1f5f9;color:#475569;font-weight:600;">講台在下方（導師看全班）</span>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button data-layer="all" class="layer-btn">綜合狀態</button>
+              <button data-layer="book" class="layer-btn">聯絡簿</button>
+              <button data-layer="phone" class="layer-btn">手機</button>
+              <button data-layer="attendance" class="layer-btn">出缺席</button>
+            </div>
+          </div>
+          <div id="podiumTop" class="podium hidden" style="margin-bottom:12px;">黑板 ／ 講台（教室前方）</div>
+          <div id="seatingGrid" class="seat-grid"></div>
+          <div id="podiumBottom" class="podium" style="margin-top:12px;">講台 ／ 黑板（教師視角）</div>
+        </div>
+
+        <div class="col-4 space-y">
+          <div class="card card-rose">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+              <h3 style="font-size:17px;font-weight:800;color:#881337;">聯絡簿缺交名單</h3>
+              <span id="missingBookCountBadge" style="padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800;background:#ffe4e6;color:#be123c;">0 人</span>
+            </div>
+            <div id="missingBookList" class="space-y"></div>
+            <div id="lateBookSummary" class="hidden" style="margin-top:12px;padding-top:10px;border-top:1px solid #f1f5f9;font-size:12px;color:#b45309;font-weight:700;"></div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+              <h3 style="font-size:17px;font-weight:800;">今日提醒與聯絡事項</h3>
+              <span style="font-size:12px;color:#94a3b8;">副學藝同步</span>
+            </div>
+            <ul id="airplayReminderList" style="list-style:none;display:flex;flex-direction:column;gap:10px;"></ul>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="card" style="padding:12px;text-align:center;"><div style="font-size:12px;color:#64748b;">出缺席(早)</div><div id="kpiAttendance" style="font-size:17px;font-weight:800;margin-top:2px;">--</div></div>
+            <div class="card" style="padding:12px;text-align:center;"><div style="font-size:12px;color:#64748b;">手機繳交</div><div id="kpiPhone" style="font-size:17px;font-weight:800;margin-top:2px;">--</div></div>
+            <div class="card" style="padding:12px;text-align:center;"><div style="font-size:12px;color:#64748b;">本週課登</div><div id="kpiClassroom" style="font-size:17px;font-weight:800;margin-top:2px;">--</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== WORKSPACE: CADRE 1 (BOOK) ==================== -->
+    <section id="view-book" class="workspace-panel hidden space-y">
+      <div class="card space-y">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+          <div>
+            <h3 style="font-size:18px;font-weight:800;">聯絡簿長｜聯絡簿快速感應與登記（截止 07:30）</h3>
+            <p style="font-size:13px;color:#64748b;margin-top:2px;">刷條碼／RFID 卡於雲端背景比對（不外顯卡號），亦可於下方手動登記</p>
+          </div>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;background:#fffbeb;border:1px solid #fde68a;padding:7px 12px;border-radius:10px;cursor:pointer;">
+            <input type="checkbox" id="lateModeToggle" />
+            <span>目前超過 07:30（刷卡記為遲交）</span>
+          </label>
+        </div>
+        <div class="scanner-box">
+          <div style="flex:1;min-width:240px;"><input id="barcodeInput" type="text" class="input-field" placeholder="請掃描條碼 / 感應 RFID 卡，或輸入座號按 Enter..." /></div>
+          <button id="submitScanBtn" class="btn-primary">確認登記</button>
+        </div>
+        <div id="lastScanFeedback" style="font-size:12px;color:#64748b;">提示：預設以清單模式呈現，亦可於右上方切換為格狀模式。</div>
+      </div>
+
+      <div class="card space-y">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+          <div id="bookStatsBar" style="display:flex;gap:14px;font-size:14px;font-weight:800;"></div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div class="mode-switch">
+              <button data-mode-module="book" data-mode-val="list" class="mode-btn">📋 清單模式</button>
+              <button data-mode-module="book" data-mode-val="grid" class="mode-btn">⊞ 格狀模式</button>
+            </div>
+            <button id="markAllBooksOnTimeBtn" class="btn-emerald-soft">一鍵全部設為準時</button>
+          </div>
+        </div>
+        <div id="bookListWrap" style="overflow-x:auto;">
+          <table>
+            <thead><tr><th>座號 / 姓名</th><th>繳交狀態</th></tr></thead>
+            <tbody id="bookListBody"></tbody>
+          </table>
+        </div>
+        <div id="bookStudentGrid" class="seat-grid hidden"></div>
+      </div>
+    </section>
+
+    <!-- ==================== WORKSPACE: CADRE 2 (ATTENDANCE) ==================== -->
+    <section id="view-attendance" class="workspace-panel hidden">
+      <div class="card space-y">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+          <div>
+            <h3 style="font-size:18px;font-weight:800;">副班長｜出缺席狀況登記</h3>
+            <p style="font-size:13px;color:#64748b;margin-top:2px;">07:50 早自習與午休出缺席，點選後即時同步至 Google Sheets</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <div class="mode-switch">
+              <button data-mode-module="attendance" data-mode-val="list" class="mode-btn">📋 清單模式</button>
+              <button data-mode-module="attendance" data-mode-val="grid" class="mode-btn">⊞ 格狀模式</button>
+            </div>
+            <button id="confirmMorningBtn"></button>
+            <button id="confirmNoonBtn"></button>
+          </div>
+        </div>
+        <div id="attendanceListWrap" style="overflow-x:auto;">
+          <table>
+            <thead><tr><th>座號 / 姓名</th><th>早上出缺席（07:50）</th><th>午休出缺席（12:30）</th></tr></thead>
+            <tbody id="attendanceListBody"></tbody>
+          </table>
+        </div>
+        <div id="attendanceGridWrap" class="seat-grid hidden"></div>
+      </div>
+    </section>
+
+    <!-- ==================== WORKSPACE: CADRE 3 (PHONE) ==================== -->
+    <section id="view-phone" class="workspace-panel hidden">
+      <div class="card space-y">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+          <div>
+            <h3 style="font-size:18px;font-weight:800;">風紀股長｜手機繳交登記（07:30）</h3>
+            <p style="font-size:13px;color:#64748b;margin-top:2px;">預設為清單模式可直接點選狀態，也可切換格狀快速點名</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <div class="mode-switch">
+              <button data-mode-module="phone" data-mode-val="list" class="mode-btn">📋 清單模式</button>
+              <button data-mode-module="phone" data-mode-val="grid" class="mode-btn">⊞ 格狀模式</button>
+            </div>
+            <button id="markAllPhonesInBtn" class="btn-emerald-soft">一鍵全數已交</button>
+          </div>
+        </div>
+        <div id="phoneStatsBar" style="display:flex;gap:14px;font-size:14px;font-weight:800;"></div>
+        <div id="phoneListWrap" style="overflow-x:auto;">
+          <table>
+            <thead><tr><th>座號 / 姓名</th><th>手機繳交狀態</th></tr></thead>
+            <tbody id="phoneListBody"></tbody>
+          </table>
+        </div>
+        <div id="phoneStudentGrid" class="seat-grid hidden"></div>
+      </div>
+    </section>
+
+    <!-- ==================== WORKSPACE: CADRE 4 (EXAM) ==================== -->
+    <section id="view-exam" class="workspace-panel hidden space-y">
+      <div class="card" style="background:#fffbeb;border-color:#fcd34d;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+        <div>
+          <div style="font-weight:800;color:#78350f;font-size:15px;">考試長（平板）｜週五早上 10:00 成績結算提醒</div>
+          <div style="font-size:13px;color:#92400e;">清單模式輸入分數後按 Enter 自動跳下一位，離開欄位自動存檔。</div>
+        </div>
+        <button id="submitScoresWeeklyBtn" class="btn-amber">確認本週分數已登錄</button>
+      </div>
+      <div class="card space-y">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <label style="font-size:14px;font-weight:800;">選擇考試：</label>
+            <select id="examSelect" class="input-field" style="width:auto;"></select>
+            <div class="mode-switch">
+              <button data-mode-module="exam" data-mode-val="list" class="mode-btn">📋 清單模式</button>
+              <button data-mode-module="exam" data-mode-val="grid" class="mode-btn">⊞ 格狀模式</button>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input id="newExamNameInput" type="text" class="input-field" style="width:200px;" placeholder="新增考試（如：英文L4）" />
+            <button id="addExamBtn" class="btn-primary" style="white-space:nowrap;">新增考試</button>
+          </div>
+        </div>
+        <div id="examSummaryCards" class="stat-4"></div>
+        <div id="examListWrap" style="overflow-x:auto;">
+          <table>
+            <thead><tr><th>座號 / 姓名</th><th style="width:140px;">分數 (0–100)</th><th>評定狀態</th></tr></thead>
+            <tbody id="scoreListBody"></tbody>
+          </table>
+        </div>
+        <div id="scoreInputGrid" class="seat-grid hidden"></div>
+      </div>
+    </section>
+
+    <!-- ==================== WORKSPACE: CADRE 5 (NOTES) ==================== -->
+    <section id="view-notes" class="workspace-panel hidden">
+      <div class="card space-y">
+        <div>
+          <h3 style="font-size:18px;font-weight:800;">副學藝｜登記今日聯絡簿事項</h3>
+          <p style="font-size:13px;color:#64748b;margin-top:2px;">新增後即時同步至「線上聯絡簿」與「大屏投影看板：今日提醒」</p>
+        </div>
+        <form id="addNoteForm" style="display:flex;flex-wrap:wrap;gap:8px;">
+          <select id="noteCategory" class="input-field" style="width:140px;">
+            <option value="作業">作業</option><option value="考試">考試預告</option><option value="提醒">班級提醒</option><option value="回條">繳交／回條</option>
+          </select>
+          <input id="noteContentInput" type="text" required class="input-field" style="flex:1;min-width:220px;" placeholder="輸入聯絡簿內容（例如：數學習作 P.42–45，明天交）" />
+          <button type="submit" class="btn-primary">新增事項</button>
+        </form>
+        <div id="cadreNoteList" style="border:1px solid var(--border);border-radius:12px;overflow:hidden;"></div>
+      </div>
+    </section>
+
+    <!-- ==================== WORKSPACE: CADRE 6 (CLASSROOM LOGS) ==================== -->
+    <section id="view-classroom" class="workspace-panel hidden space-y">
+      <div class="card space-y">
+        <div>
+          <h3 style="font-size:18px;font-weight:800;">日常課堂學生被老師登記紀錄</h3>
+          <p style="font-size:13px;color:#64748b;margin-top:2px;">記錄各節課任課老師登記的違規、提醒或加分表揚，自動彙整進本週資訊單</p>
+        </div>
+        <form id="addClassroomLogForm" class="space-y">
+          <div class="grid-3">
+            <div><label style="font-size:12px;font-weight:700;color:#475569;display:block;margin-bottom:4px;">學生座號／姓名</label><select id="clStudentSelect" class="input-field"></select></div>
+            <div>
+              <label style="font-size:12px;font-weight:700;color:#475569;display:block;margin-bottom:4px;">節次</label>
+              <select id="clPeriodSelect" class="input-field">
+                <option value="早自習">早自習</option><option value="第 1 節">第 1 節</option><option value="第 2 節">第 2 節</option>
+                <option value="第 3 節" selected>第 3 節</option><option value="第 4 節">第 4 節</option><option value="午休">午休</option>
+                <option value="第 5 節">第 5 節</option><option value="第 6 節">第 6 節</option><option value="第 7 節">第 7 節</option><option value="第 8 節">第 8 節</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:12px;font-weight:700;color:#475569;display:block;margin-bottom:4px;">登記類別</label>
+              <select id="clTypeSelect" class="input-field">
+                <option value="違規">⚠️ 違規／待改進</option>
+                <option value="提醒">📌 課堂提醒（未帶物品等）</option>
+                <option value="加分">⭐ 加分／表揚</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;">
+            <input id="clTeacherInput" type="text" required class="input-field" style="width:180px;" placeholder="科目／老師（如：數學老師）" />
+            <input id="clReasonInput" type="text" required class="input-field" style="flex:1;min-width:220px;" placeholder="登記原因（例如：上課講話屢勸不聽、主動協助加分）" />
+            <button type="submit" class="btn-primary" style="white-space:nowrap;">新增課堂紀錄</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card space-y">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+          <h4 style="font-size:15px;font-weight:800;">本週課堂登記明細</h4>
+          <div style="display:flex;gap:6px;">
+            <button data-cl-filter="all" class="cl-filter-btn layer-btn">全部</button>
+            <button data-cl-filter="違規" class="cl-filter-btn layer-btn">違規</button>
+            <button data-cl-filter="提醒" class="cl-filter-btn layer-btn">提醒</button>
+            <button data-cl-filter="加分" class="cl-filter-btn layer-btn">加分</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead><tr><th>日期 / 節次</th><th>學生</th><th>科目 / 老師</th><th>類別</th><th>事由</th><th style="text-align:right;">操作</th></tr></thead>
+            <tbody id="classroomLogBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== WORKSPACE: PUBLIC ONLINE CONTACT BOOK ==================== -->
+    <section id="view-contactbook" class="workspace-panel hidden space-y" style="max-width:780px;margin:0 auto;">
+      <div style="background:linear-gradient(135deg,#4f46e5,#2563eb);color:#fff;border-radius:16px;padding:24px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;">
+        <div>
+          <span id="cbClassBadge" style="font-size:11px;font-weight:800;background:rgba(255,255,255,0.2);padding:3px 10px;border-radius:999px;">801 班線上聯絡簿</span>
+          <h2 id="cbDateTitle" style="font-size:24px;font-weight:800;margin-top:8px;">載入中...</h2>
+          <p style="font-size:13px;color:#e0e7ff;margin-top:4px;">勾選進度僅儲存在本機瀏覽器，不同裝置間不會互相干涉</p>
+        </div>
+        <div style="background:rgba(255,255,255,0.16);padding:12px 18px;border-radius:12px;text-align:center;">
+          <div style="font-size:12px;color:#e0e7ff;">已完成項目</div>
+          <div id="contactBookProgress" style="font-size:20px;font-weight:800;">0 / 0</div>
+        </div>
+      </div>
+      <div class="card space-y">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h3 style="font-size:17px;font-weight:800;">今日事項清單</h3>
+          <button id="copyContactBookBtn" class="btn-secondary">複製給家長群組</button>
+        </div>
+        <div id="onlineContactBookList" class="space-y"></div>
+      </div>
+    </section>
+
+    <!-- ==================== WORKSPACE: TEACHER ADMIN ==================== -->
+    <section id="view-admin" class="workspace-panel hidden space-y">
+      <div class="card space-y no-print">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
+          <div>
+            <h3 style="font-size:17px;font-weight:800;">🔐 各角色登入帳號與安全設定</h3>
+            <p style="font-size:12.5px;color:#64748b;">修改後即時寫入 Google Sheets；幹部無操作逾時將自動登出</p>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;background:#fffbeb;border:1px solid #fde68a;padding:6px 12px;border-radius:10px;">
+            <label for="autoLogoutSelect" style="font-size:12.5px;font-weight:800;color:#92400e;white-space:nowrap;">⏱ 自動登出時間：</label>
+            <select id="autoLogoutSelect" class="input-field" style="width:auto;padding:4px 8px;font-size:12.5px;font-weight:700;">
+              <option value="5">5 分鐘</option>
+              <option value="10">10 分鐘（預設）</option>
+              <option value="15">15 分鐘</option>
+              <option value="30">30 分鐘</option>
+            </select>
+          </div>
+        </div>
+        <div id="accountManagerGrid" class="grid-3"></div>
+      </div>
+
+      <div class="grid-12">
+        <div class="col-5 card space-y">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div>
+              <h3 style="font-size:17px;font-weight:800;">16:00 Gmail 漏登自動提醒</h3>
+              <p id="notifyEmailLabel" style="font-size:12px;color:#64748b;">收件人：linda0582@gmail.com</p>
+            </div>
+            <span id="auditStatusBadge" style="padding:4px 10px;border-radius:999px;font-size:12px;font-weight:800;"></span>
+          </div>
+          <div id="auditTaskList" class="space-y"></div>
+          <div style="background:#f8fafc;border:1px solid var(--border);border-radius:12px;padding:14px;" class="space-y">
+            <div style="font-size:11px;font-weight:800;color:#64748b;">自動寄信內容預覽</div>
+            <div style="font-size:12.5px;"><strong>主旨：</strong><span id="emailSubjectPreview"></span></div>
+            <pre id="emailBodyPreview" class="email-pre"></pre>
+          </div>
+          <button id="sendRealEmailBtn" class="btn-primary" style="width:100%;padding:11px;">立即寄出漏登提醒信至 Gmail</button>
+        </div>
+
+        <div class="col-7 card space-y">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
+            <div>
+              <h3 style="font-size:18px;font-weight:800;">本週資訊單（學習週報素材匯出）</h3>
+              <p style="font-size:13px;color:#64748b;">自動彙整出缺席、聯絡簿、手機、成績與課堂老師登記紀錄</p>
+            </div>
+            <div class="no-print" style="display:flex;flex-wrap:wrap;gap:8px;">
+              <button id="copyWeeklyTextBtn" class="btn-secondary">複製週報文字</button>
+              <button id="exportCsvBtn" class="btn-emerald">匯出 CSV 資訊單</button>
+              <button id="printReportBtn" class="btn-secondary" style="background:#1e293b;color:#fff;border-color:#1e293b;">列印 / PDF</button>
+            </div>
+          </div>
+          <div id="weeklyReportContent" style="border:1px solid var(--border);border-radius:12px;padding:16px;background:#f8fafc;" class="space-y"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toastContainer"></div>
+
+  <script>
+    const LOCAL_CHECKS_KEY = 'class_801_prod_local_contact_checks';
+    const LOCAL_MODES_KEY = 'class_801_prod_view_modes';
+
+    const ATTENDANCE_LABELS = {
+      present: { text: '出席', cls: 'choice-ok' },
+      late:    { text: '遲到', cls: 'choice-amber' },
+      sick:    { text: '病假', cls: 'choice-slate' },
+      leave:   { text: '事假', cls: 'choice-sky' },
+      absent:  { text: '缺席', cls: 'choice-rose' },
+      unset:   { text: '未點', cls: '' }
+    };
+
+    let session = null;
+    let sessionExpiresAt = null;
+    let appData = {
+      today: '', todayLabel: '', weekLabel: '',
+      settings: { className: '801', notifyEmail: 'linda0582@gmail.com', autoLogoutMinutes: 10 },
+      students: [], exams: [], notes: [], classroomLogs: [],
+      confirmations: { morningAttendance: false, noonAttendance: false, weeklyScoresSubmitted: false },
+      accounts: []
+    };
+
+    let uiState = {
+      teacherView: 'airplay',
+      teacherSelectedCadre: 'book',
+      perspective: 'teacher',
+      seatLayer: 'all',
+      simTime: new Date().getHours() >= 14 ? '16:00' : '07:50',
+      isFullscreen: false,
+      clFilter: 'all',
+      activeExamId: '',
+      viewModes: loadJson(LOCAL_MODES_KEY, { book: 'list', attendance: 'list', phone: 'list', exam: 'list' })
+    };
+    let localChecks = loadJson(LOCAL_CHECKS_KEY, {});
+
+    function loadJson(key, fallback) {
+      try { const raw = localStorage.getItem(key); return raw ? { ...fallback, ...JSON.parse(raw) } : fallback; } catch (e) { return fallback; }
+    }
+    function saveJson(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {} }
+    const padSeat = n => String(n).padStart(2, '0');
+    const getAuth = () => session && !session.role.startsWith('public') ? { account: session.account, pass: session.pass } : null;
+
+    function setSyncStatus(syncing, text) {
+      const el = document.getElementById('syncIndicator');
+      if (!el) return;
+      el.textContent = text || (syncing ? '同步中...' : '雲端已同步');
+      el.style.background = syncing ? '#fef3c7' : '#ecfdf5';
+      el.style.color = syncing ? '#92400e' : '#059669';
+      el.style.borderColor = syncing ? '#fde68a' : '#a7f3d0';
+    }
+
+    function showToast(msg, type = 'info') {
+      const c = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = `toast toast-${type}`; el.textContent = msg;
+      c.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 250); }, 2500);
+    }
+
+    function copyText(text, msg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(msg, 'success')).catch(() => fallbackCopy(text, msg));
+      } else { fallbackCopy(text, msg); }
+    }
+    function fallbackCopy(text, msg) {
+      const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showToast(msg, 'success'); } catch (e) { showToast('複製失敗', 'error'); }
+      ta.remove();
+    }
+
+    function runServer(fnName, args, onSuccess, onFail) {
+      setSyncStatus(true, '儲存中...');
+      google.script.run
+        .withSuccessHandler(res => { setSyncStatus(false, '雲端已同步'); if (onSuccess) onSuccess(res); })
+        .withFailureHandler(err => {
+          setSyncStatus(false, '同步失敗');
+          showToast(err && err.message ? err.message : '操作失敗，請稍後再試', 'error');
+          if (onFail) onFail(err);
+        })[fnName](...args);
+    }
+
+    function fetchCloudData(silent) {
+      if (!silent) setSyncStatus(true, '讀取中...');
+      const auth = session && session.role === 'teacher' ? getAuth() : null;
+      google.script.run
+        .withSuccessHandler(data => {
+          appData = data;
+          if (!uiState.activeExamId && appData.exams.length) uiState.activeExamId = appData.exams[appData.exams.length - 1].id;
+          setSyncStatus(false, '雲端已同步');
+          renderAll();
+        })
+        .withFailureHandler(err => {
+          setSyncStatus(false, '讀取失敗');
+          if (!silent) showToast('讀取雲端資料失敗：' + (err.message || ''), 'error');
+        })
+        .getBootstrapData(auth);
+    }
+
+    // ==================== AUTO-LOGOUT TIMER ====================
+    function resetSessionExpiry() {
+      if (!session || session.role.startsWith('public')) { sessionExpiresAt = null; return; }
+      const mins = Number((appData.settings && appData.settings.autoLogoutMinutes) || 10);
+      sessionExpiresAt = Date.now() + mins * 60 * 1000;
+      updateSessionTimerUI();
+    }
+
+    function updateSessionTimerUI() {
+      const badge = document.getElementById('sessionTimerBadge');
+      if (!badge) return;
+      if (!session || session.role.startsWith('public') || !sessionExpiresAt) { badge.classList.add('hidden'); return; }
+      const remSec = Math.max(0, Math.ceil((sessionExpiresAt - Date.now()) / 1000));
+      if (remSec <= 0) {
+        session = null; sessionExpiresAt = null; uiState.isFullscreen = false;
+        renderAll();
+        showToast('已超過無操作時間，系統自動登出以保護帳號安全', 'warning');
+        return;
+      }
+      const mins = String(Math.floor(remSec / 60)).padStart(2, '0');
+      const secs = String(remSec % 60).padStart(2, '0');
+      badge.textContent = `⏱ ${mins}:${secs} 後自動登出`;
+      badge.classList.remove('hidden');
+      if (remSec <= 30) { badge.style.background = '#ffe4e6'; badge.style.color = '#be123c'; badge.style.borderColor = '#fda4af'; }
+      else { badge.style.background = '#fef3c7'; badge.style.color = '#92400e'; badge.style.borderColor = '#fde68a'; }
+    }
+
+    let lastActivityReset = 0;
+    ['click', 'keydown', 'input', 'change', 'touchstart'].forEach(evt => {
+      document.addEventListener(evt, () => {
+        if (!session || session.role.startsWith('public')) return;
+        const now = Date.now();
+        if (now - lastActivityReset > 2000) { lastActivityReset = now; resetSessionExpiry(); }
+      }, { passive: true });
+    });
+    setInterval(updateSessionTimerUI, 1000);
+    // 大屏投影模式每 60 秒自動背景更新
+    setInterval(() => {
+      if (session && (session.role === 'public-airplay' || (session.role === 'teacher' && uiState.teacherView === 'airplay'))) {
+        fetchCloudData(true);
+      }
+    }, 60000);
+
+    // ==================== RENDER ====================
+    function renderAll() {
+      const clsName = (appData.settings && appData.settings.className) || '801';
+      document.getElementById('brandClassIcon').textContent = clsName;
+      document.getElementById('loginClassIcon').textContent = clsName;
+      document.getElementById('brandTitleText').textContent = `${clsName} 班級事務系統`;
+      document.getElementById('loginTitle').textContent = `${clsName} 班級事務系統`;
+      document.getElementById('airplayHeading').textContent = `${clsName} 班級即時狀態看板`;
+      document.getElementById('cbClassBadge').textContent = `${clsName} 班線上聯絡簿`;
+
+      renderRoute();
+      renderModeSwitches();
+      renderAirplay();
+      renderCadreBook();
+      renderCadreAttendance();
+      renderCadrePhone();
+      renderCadreExam();
+      renderCadreNotes();
+      renderCadreClassroom();
+      renderOnlineContactBook();
+      renderTeacherAdmin();
+      updateSessionTimerUI();
+    }
+
+    function renderModeSwitches() {
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.classList.toggle('active', uiState.viewModes[btn.dataset.modeModule] === btn.dataset.modeVal);
+      });
+    }
+
+    function renderRoute() {
+      const header = document.getElementById('appHeader');
+      const loginView = document.getElementById('view-login');
+      const teacherNav = document.getElementById('teacherNav');
+      const teacherPicker = document.getElementById('teacherCadrePicker');
+      const roleBadge = document.getElementById('currentRoleBadge');
+      const logoutBtn = document.getElementById('logoutBtn');
+
+      document.querySelectorAll('.workspace-panel').forEach(p => p.classList.add('hidden'));
+      teacherPicker.classList.add('hidden');
+      document.body.classList.toggle('airplay-fullscreen', uiState.isFullscreen);
+      document.getElementById('exitFullscreenBtn').classList.toggle('hidden', !uiState.isFullscreen);
+
+      if (!session) {
+        header.classList.add('hidden');
+        loginView.classList.remove('hidden');
+        return;
+      }
+
+      loginView.classList.add('hidden');
+      header.classList.remove('hidden');
+      const role = session.role;
+      roleBadge.textContent = session.label;
+      roleBadge.className = role.startsWith('public') ? 'role-pill role-pill-public' : 'role-pill';
+      logoutBtn.textContent = role.startsWith('public') ? '返回登入首頁' : '登出／切換身分';
+
+      if (role === 'teacher') {
+        teacherNav.classList.remove('hidden');
+        document.querySelectorAll('#teacherNav .nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tview === uiState.teacherView));
+        if (uiState.teacherView === 'airplay') document.getElementById('view-airplay').classList.remove('hidden');
+        else if (uiState.teacherView === 'admin') document.getElementById('view-admin').classList.remove('hidden');
+        else {
+          teacherPicker.classList.remove('hidden');
+          document.getElementById('teacherCadreSelect').value = uiState.teacherSelectedCadre;
+          document.getElementById(`view-${uiState.teacherSelectedCadre}`).classList.remove('hidden');
+        }
+      } else {
+        teacherNav.classList.add('hidden');
+        if (role === 'public-airplay') document.getElementById('view-airplay').classList.remove('hidden');
+        else if (role === 'public-contactbook') document.getElementById('view-contactbook').classList.remove('hidden');
+        else { const target = document.getElementById(`view-${role}`); if (target) target.classList.remove('hidden'); }
+      }
+    }
+
+    function renderAirplay() {
+      document.getElementById('airplayDateText').textContent = appData.todayLabel || '';
+      document.getElementById('simTimeSelect').value = uiState.simTime;
+      document.getElementById('airplaySlotBadge').textContent = uiState.simTime === '16:00' ? '16:00 放學大屏投影' : '07:50 晨間大屏投影';
+      const isTeacher = uiState.perspective === 'teacher';
+      document.getElementById('viewTeacherBtn').classList.toggle('active', isTeacher);
+      document.getElementById('viewStudentBtn').classList.toggle('active', !isTeacher);
+      document.getElementById('podiumTop').classList.toggle('hidden', isTeacher);
+      document.getElementById('podiumBottom').classList.toggle('hidden', !isTeacher);
+      document.getElementById('perspectiveHint').textContent = isTeacher ? '講台在下方（導師看全班）' : '講台在上方（學生看黑板方向）';
+      document.querySelectorAll('.layer-btn[data-layer]').forEach(b => b.classList.toggle('active', b.dataset.layer === uiState.seatLayer));
+
+      const ordered = isTeacher ? [...appData.students].reverse() : [...appData.students];
+      document.getElementById('seatingGrid').innerHTML = ordered.map(st => {
+        const isAbsent = ['sick', 'leave', 'absent'].includes(st.morning);
+        const hasViolation = appData.classroomLogs.some(l => l.studentId === st.id && l.type === '違規');
+        let cls = 'seat-ok', badge = '';
+        if (uiState.seatLayer === 'book') {
+          if (st.book === 'missing') { cls = 'seat-rose'; badge = '<span class="pill pill-rose">缺交</span>'; }
+          else if (st.book === 'late') { cls = 'seat-amber'; badge = '<span class="pill pill-amber">遲交</span>'; }
+          else { badge = '<span class="pill pill-emerald">準時</span>'; }
+        } else if (uiState.seatLayer === 'phone') {
+          if (st.phone === 'missing') { cls = 'seat-rose'; badge = '<span class="pill pill-rose">未交</span>'; }
+          else if (st.phone === 'none') { cls = 'seat-slate'; badge = '<span class="pill pill-slate">未帶</span>'; }
+          else { badge = '<span class="pill pill-emerald">已交</span>'; }
+        } else if (uiState.seatLayer === 'attendance') {
+          if (isAbsent) cls = 'seat-slate'; else if (st.morning === 'late') cls = 'seat-amber';
+          const lbl = (ATTENDANCE_LABELS[st.morning] || ATTENDANCE_LABELS.present).text;
+          badge = `<span class="pill ${isAbsent ? 'pill-slate' : st.morning === 'late' ? 'pill-amber' : 'pill-emerald'}">${lbl}</span>`;
+        } else {
+          if (isAbsent) cls = 'seat-slate';
+          else if (st.book === 'missing' || st.phone === 'missing') cls = 'seat-rose';
+          else if (st.book === 'late' || st.morning === 'late' || hasViolation) cls = 'seat-amber';
+          const tags = [];
+          if (st.book === 'missing') tags.push('<span class="pill pill-rose">簿缺</span>');
+          if (st.book === 'late') tags.push('<span class="pill pill-amber">簿遲</span>');
+          if (st.phone === 'missing') tags.push('<span class="pill pill-purple">機未</span>');
+          if (st.morning === 'late') tags.push('<span class="pill pill-amber">遲到</span>');
+          if (hasViolation) tags.push('<span class="pill pill-rose">課登</span>');
+          if (isAbsent) tags.push(`<span class="pill pill-slate">${(ATTENDANCE_LABELS[st.morning] || ATTENDANCE_LABELS.present).text}</span>`);
+          badge = tags.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;">${tags.join('')}</div>` : '<div style="font-size:11px;color:#059669;font-weight:700;margin-top:4px;">✓ 正常</div>';
+        }
+        return `<div class="seat-card ${cls}"><div style="display:flex;justify-content:space-between;align-items:center;"><span style="font-size:11px;font-weight:800;opacity:0.75;">${padSeat(st.id)}</span>${uiState.seatLayer !== 'all' ? badge : ''}</div><div style="font-size:14px;font-weight:800;margin-top:2px;">${st.name}</div>${uiState.seatLayer === 'all' ? badge : ''}</div>`;
+      }).join('');
+
+      const missing = appData.students.filter(s => s.book === 'missing');
+      const late = appData.students.filter(s => s.book === 'late');
+      document.getElementById('missingBookCountBadge').textContent = `${missing.length} 人`;
+      document.getElementById('missingBookList').innerHTML = missing.length === 0
+        ? '<div style="padding:12px;border-radius:10px;background:#ecfdf5;color:#047857;font-weight:800;text-align:center;font-size:13px;">今日聯絡簿已全數繳齊</div>'
+        : missing.map(s => `<div class="missing-row"><div style="display:flex;align-items:center;gap:10px;"><span class="seat-num-badge">${padSeat(s.id)}</span><span style="font-weight:800;font-size:15px;color:#881337;">${s.name}</span></div><span style="font-size:12px;font-weight:700;color:#be123c;">尚未繳交</span></div>`).join('');
+
+      const lateEl = document.getElementById('lateBookSummary');
+      if (late.length) { lateEl.classList.remove('hidden'); lateEl.textContent = `遲交名單（${late.length} 人）：` + late.map(s => `${padSeat(s.id)} ${s.name}`).join('、'); }
+      else { lateEl.classList.add('hidden'); }
+
+      document.getElementById('airplayReminderList').innerHTML = appData.notes.length
+        ? appData.notes.map(n => `<li style="display:flex;align-items:flex-start;gap:8px;font-size:13.5px;"><span style="flex-shrink:0;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:800;background:#eef2ff;color:#4338ca;">${n.category}</span><span style="font-weight:600;color:#1e293b;">${n.text}</span></li>`).join('')
+        : '<li style="font-size:13px;color:#94a3b8;">今日尚未新增聯絡事項</li>';
+      document.getElementById('kpiAttendance').textContent = `${appData.students.filter(s => s.morning === 'present' || s.morning === 'late').length}/${appData.students.length}`;
+      document.getElementById('kpiPhone').textContent = `${appData.students.filter(s => s.phone === 'in').length}/${appData.students.length}`;
+      document.getElementById('kpiClassroom').textContent = `${appData.classroomLogs.length} 筆`;
+    }
+
+    function renderCadreBook() {
+      const on = appData.students.filter(s => s.book === 'ontime').length, la = appData.students.filter(s => s.book === 'late').length, mi = appData.students.filter(s => s.book === 'missing').length;
+      document.getElementById('bookStatsBar').innerHTML = `<span style="color:#059669;">準時：${on}</span><span style="color:#d97706;">遲交：${la}</span><span style="color:#e11d48;">未交：${mi}</span>`;
+      const isList = uiState.viewModes.book === 'list';
+      document.getElementById('bookListWrap').classList.toggle('hidden', !isList);
+      document.getElementById('bookStudentGrid').classList.toggle('hidden', isList);
+
+      const opts = [
+        { val: 'ontime', text: '準時', cls: 'choice-ok' },
+        { val: 'late',   text: '遲交', cls: 'choice-amber' },
+        { val: 'missing',text: '未交', cls: 'choice-rose' }
+      ];
+      document.getElementById('bookListBody').innerHTML = appData.students.map(s => `
+        <tr>
+          <td style="font-weight:800;white-space:nowrap;"><span style="color:#94a3b8;font-family:monospace;margin-right:8px;">${padSeat(s.id)}</span>${s.name}</td>
+          <td>${opts.map(o => `<button data-set-book-id="${s.id}" data-set-book-val="${o.val}" class="set-book-btn choice-btn ${s.book === o.val ? o.cls : ''}">${o.text}</button>`).join('')}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('bookStudentGrid').innerHTML = appData.students.map(s => {
+        const cls = s.book === 'ontime' ? 'seat-ok' : s.book === 'late' ? 'seat-amber' : 'seat-rose';
+        const lbl = s.book === 'ontime' ? '準時 ✓' : s.book === 'late' ? '遲交 !' : '未交 ✕';
+        return `<button data-toggle-book="${s.id}" class="toggle-book-btn seat-card ${cls}"><div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;opacity:0.8;"><span>${padSeat(s.id)}</span><span>${lbl}</span></div><div style="font-weight:800;font-size:14px;margin-top:3px;">${s.name}</div></button>`;
+      }).join('');
+    }
+
+    function renderCadreAttendance() {
+      const mBtn = document.getElementById('confirmMorningBtn'), nBtn = document.getElementById('confirmNoonBtn');
+      mBtn.className = appData.confirmations.morningAttendance ? 'btn-emerald-soft' : 'btn-primary';
+      mBtn.textContent = appData.confirmations.morningAttendance ? '✓ 早自習已點名' : '確認送出早自習點名';
+      nBtn.className = appData.confirmations.noonAttendance ? 'btn-emerald-soft' : 'btn-rose';
+      nBtn.textContent = appData.confirmations.noonAttendance ? '✓ 午休已點名' : '一鍵完成午休點名';
+
+      const isList = uiState.viewModes.attendance === 'list';
+      document.getElementById('attendanceListWrap').classList.toggle('hidden', !isList);
+      document.getElementById('attendanceGridWrap').classList.toggle('hidden', isList);
+
+      const statuses = ['present', 'late', 'sick', 'leave', 'absent'];
+      document.getElementById('attendanceListBody').innerHTML = appData.students.map(s => `
+        <tr><td style="font-weight:800;white-space:nowrap;"><span style="color:#94a3b8;font-family:monospace;margin-right:8px;">${padSeat(s.id)}</span>${s.name}</td>
+        <td>${statuses.map(st => `<button data-att-id="${s.id}" data-att-period="morning" data-att-val="${st}" class="att-btn choice-btn ${s.morning === st ? ATTENDANCE_LABELS[st].cls : ''}">${ATTENDANCE_LABELS[st].text}</button>`).join('')}</td>
+        <td>${statuses.map(st => `<button data-att-id="${s.id}" data-att-period="noon" data-att-val="${st}" class="att-btn choice-btn ${s.noon === st ? ATTENDANCE_LABELS[st].cls : ''}">${ATTENDANCE_LABELS[st].text}</button>`).join('')}</td></tr>
+      `).join('');
+
+      document.getElementById('attendanceGridWrap').innerHTML = appData.students.map(s => {
+        const mInfo = ATTENDANCE_LABELS[s.morning] || ATTENDANCE_LABELS.present;
+        const nInfo = ATTENDANCE_LABELS[s.noon] || ATTENDANCE_LABELS.unset;
+        const cardCls = s.morning === 'present' ? 'seat-ok' : s.morning === 'late' ? 'seat-amber' : 'seat-slate';
+        return `<div class="seat-card ${cardCls}"><div style="font-size:11px;font-weight:800;opacity:0.75;">${padSeat(s.id)}</div><div style="font-size:14px;font-weight:800;margin-bottom:6px;">${s.name}</div><div style="display:flex;flex-direction:column;gap:4px;"><button data-cycle-att="${s.id}" data-cycle-period="morning" class="cycle-att-btn choice-btn ${mInfo.cls}" style="width:100%;margin:0;">早：${mInfo.text}</button><button data-cycle-att="${s.id}" data-cycle-period="noon" class="cycle-att-btn choice-btn ${nInfo.cls}" style="width:100%;margin:0;">午：${nInfo.text}</button></div></div>`;
+      }).join('');
+    }
+
+    function renderCadrePhone() {
+      const i = appData.students.filter(s => s.phone === 'in').length, m = appData.students.filter(s => s.phone === 'missing').length, n = appData.students.filter(s => s.phone === 'none').length;
+      document.getElementById('phoneStatsBar').innerHTML = `<span style="color:#059669;">已交：${i}</span><span style="color:#e11d48;">未交：${m}</span><span style="color:#64748b;">未帶／請假：${n}</span>`;
+      const isList = uiState.viewModes.phone === 'list';
+      document.getElementById('phoneListWrap').classList.toggle('hidden', !isList);
+      document.getElementById('phoneStudentGrid').classList.toggle('hidden', isList);
+
+      const opts = [
+        { val: 'in', text: '已交', cls: 'choice-ok' },
+        { val: 'missing', text: '未交', cls: 'choice-rose' },
+        { val: 'none', text: '未帶／請假', cls: 'choice-slate' }
+      ];
+      document.getElementById('phoneListBody').innerHTML = appData.students.map(s => `
+        <tr><td style="font-weight:800;white-space:nowrap;"><span style="color:#94a3b8;font-family:monospace;margin-right:8px;">${padSeat(s.id)}</span>${s.name}</td>
+        <td>${opts.map(o => `<button data-set-phone-id="${s.id}" data-set-phone-val="${o.val}" class="set-phone-btn choice-btn ${s.phone === o.val ? o.cls : ''}">${o.text}</button>`).join('')}</td></tr>
+      `).join('');
+
+      document.getElementById('phoneStudentGrid').innerHTML = appData.students.map(s => {
+        const cls = s.phone === 'in' ? 'seat-ok' : s.phone === 'missing' ? 'seat-rose' : 'seat-slate';
+        const lbl = s.phone === 'in' ? '已交 ✓' : s.phone === 'missing' ? '未交 ✕' : '未帶/假';
+        return `<button data-toggle-phone="${s.id}" class="toggle-phone-btn seat-card ${cls}"><div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;opacity:0.8;"><span>${padSeat(s.id)}</span><span>${lbl}</span></div><div style="font-weight:800;font-size:14px;margin-top:3px;">${s.name}</div></button>`;
+      }).join('');
+    }
+
+    function renderCadreExam() {
+      const btn = document.getElementById('submitScoresWeeklyBtn');
+      btn.className = appData.confirmations.weeklyScoresSubmitted ? 'btn-emerald' : 'btn-amber';
+      btn.textContent = appData.confirmations.weeklyScoresSubmitted ? '✓ 已回報本週成績' : '確認本週分數已登錄';
+      const sel = document.getElementById('examSelect');
+      if (!appData.exams.length) {
+        sel.innerHTML = '<option value="">尚無考試，請先新增</option>';
+        document.getElementById('examSummaryCards').innerHTML = '';
+        document.getElementById('scoreListBody').innerHTML = '<tr><td colspan="3" style="text-align:center;color:#94a3b8;padding:24px;">請先於右上方新增一場考試</td></tr>';
+        document.getElementById('scoreInputGrid').innerHTML = '';
+        return;
+      }
+      if (!appData.exams.some(e => e.id === uiState.activeExamId)) uiState.activeExamId = appData.exams[appData.exams.length - 1].id;
+      sel.innerHTML = appData.exams.map(e => `<option value="${e.id}" ${e.id === uiState.activeExamId ? 'selected' : ''}>${e.name}（${e.date}）</option>`).join('');
+      const exam = appData.exams.find(e => e.id === uiState.activeExamId);
+      updateExamSummary(exam);
+
+      const isList = uiState.viewModes.exam === 'list';
+      document.getElementById('examListWrap').classList.toggle('hidden', !isList);
+      document.getElementById('scoreInputGrid').classList.toggle('hidden', isList);
+
+      document.getElementById('scoreListBody').innerHTML = appData.students.map((s, idx) => {
+        const val = exam.scores[s.id], num = (val !== null && val !== undefined && val !== '') ? Number(val) : null;
+        const statusHtml = num === null ? '<span class="pill pill-slate">缺考／未填</span>' : num < 60 ? '<span class="pill pill-rose">待加強</span>' : '<span class="pill pill-emerald">及格</span>';
+        return `<tr><td style="font-weight:800;white-space:nowrap;"><span style="color:#94a3b8;font-family:monospace;margin-right:8px;">${padSeat(s.id)}</span>${s.name}</td><td><input type="number" min="0" max="100" data-score-sid="${s.id}" data-score-idx="${idx}" value="${num !== null ? num : ''}" placeholder="缺考" class="score-input input-field" style="width:96px;text-align:center;font-weight:800;padding:6px;" /></td><td id="score-status-${s.id}">${statusHtml}</td></tr>`;
+      }).join('');
+
+      document.getElementById('scoreInputGrid').innerHTML = appData.students.map((s, idx) => {
+        const val = exam.scores[s.id], num = (val !== null && val !== undefined && val !== '') ? Number(val) : null, low = num !== null && num < 60;
+        return `<div class="seat-card ${low ? 'seat-rose' : ''}" style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><div><div style="font-size:11px;color:#94a3b8;font-weight:800;">${padSeat(s.id)}</div><div style="font-size:13.5px;font-weight:800;">${s.name}</div></div><input type="number" min="0" max="100" data-score-sid="${s.id}" data-score-idx="${idx}" value="${num !== null ? num : ''}" placeholder="缺考" class="score-input input-field" style="width:66px;text-align:center;font-weight:800;padding:6px;" /></div>`;
+      }).join('');
+    }
+
+    function updateExamSummary(exam) {
+      const vals = Object.values(exam.scores).filter(v => v !== null && v !== '' && !isNaN(Number(v))).map(Number);
+      const avg = vals.length ? (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1) : '--';
+      const pass = vals.length ? Math.round((vals.filter(v => v >= 60).length / vals.length) * 100) + '%' : '--';
+      const max = vals.length ? Math.max(...vals) : '--';
+      const low = vals.filter(v => v < 60).length;
+      document.getElementById('examSummaryCards').innerHTML = `
+        <div class="card" style="padding:12px;background:#f8fafc;"><div style="font-size:12px;color:#64748b;">班級平均</div><div style="font-size:20px;font-weight:800;color:#4338ca;">${avg}</div></div>
+        <div class="card" style="padding:12px;background:#f8fafc;"><div style="font-size:12px;color:#64748b;">及格率 (≥60)</div><div style="font-size:20px;font-weight:800;color:#059669;">${pass}</div></div>
+        <div class="card" style="padding:12px;background:#f8fafc;"><div style="font-size:12px;color:#64748b;">最高分</div><div style="font-size:20px;font-weight:800;">${max}</div></div>
+        <div class="card" style="padding:12px;background:#f8fafc;"><div style="font-size:12px;color:#64748b;">待加強 (&lt;60)</div><div style="font-size:20px;font-weight:800;color:#e11d48;">${low} 人</div></div>
+      `;
+    }
+
+    function renderCadreNotes() {
+      document.getElementById('cadreNoteList').innerHTML = appData.notes.length === 0
+        ? '<div style="padding:20px;text-align:center;color:#94a3b8;font-size:13px;">尚未新增今日聯絡簿事項</div>'
+        : appData.notes.map(n => `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid #f1f5f9;"><div style="display:flex;align-items:center;gap:8px;"><span style="padding:2px 8px;border-radius:6px;font-size:11px;font-weight:800;background:#eef2ff;color:#4338ca;">${n.category}</span><span style="font-size:14px;font-weight:600;">${n.text}</span></div><button data-del-note="${n.id}" class="del-note-btn" style="color:#e11d48;font-size:12px;font-weight:700;">刪除</button></div>`).join('');
+    }
+
+    function renderCadreClassroom() {
+      const sel = document.getElementById('clStudentSelect');
+      if (appData.students.length && sel.options.length !== appData.students.length) {
+        sel.innerHTML = appData.students.map(s => `<option value="${s.id}">${padSeat(s.id)} ${s.name}</option>`).join('');
+      }
+      document.querySelectorAll('.cl-filter-btn').forEach(b => b.classList.toggle('active', b.dataset.clFilter === uiState.clFilter));
+      const logs = uiState.clFilter === 'all' ? appData.classroomLogs : appData.classroomLogs.filter(l => l.type === uiState.clFilter);
+      const pillMap = { '違規': 'pill-rose', '提醒': 'pill-amber', '加分': 'pill-emerald' };
+      document.getElementById('classroomLogBody').innerHTML = !logs.length
+        ? '<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:24px;">目前無課堂登記紀錄</td></tr>'
+        : logs.map(l => {
+          const st = appData.students.find(s => s.id === l.studentId);
+          return `<tr><td style="white-space:nowrap;">${l.date} ${l.period}</td><td style="font-weight:800;white-space:nowrap;">${st ? padSeat(st.id) + ' ' + st.name : l.studentId}</td><td>${l.teacher}</td><td><span class="pill ${pillMap[l.type] || 'pill-slate'}">${l.type}</span></td><td>${l.reason}</td><td style="text-align:right;"><button data-del-cl="${l.id}" class="del-cl-btn" style="color:#e11d48;font-weight:700;font-size:12px;">刪除</button></td></tr>`;
+        }).join('');
+    }
+
+    function renderOnlineContactBook() {
+      document.getElementById('cbDateTitle').textContent = appData.todayLabel || '';
+      const doneCount = appData.notes.filter(n => !!localChecks[n.id]).length;
+      document.getElementById('contactBookProgress').textContent = `${doneCount} / ${appData.notes.length}`;
+      document.getElementById('onlineContactBookList').innerHTML = !appData.notes.length
+        ? '<div style="padding:20px;text-align:center;color:#94a3b8;font-size:14px;">今日尚無聯絡事項</div>'
+        : appData.notes.map(n => {
+          const isDone = !!localChecks[n.id];
+          return `<label style="display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border-radius:12px;border:1px solid ${isDone ? '#a7f3d0' : '#e2e8f0'};background:${isDone ? '#ecfdf5' : '#fff'};cursor:pointer;"><input type="checkbox" data-check-note="${n.id}" class="note-check" style="margin-top:4px;" ${isDone ? 'checked' : ''} /><div><span style="padding:2px 7px;border-radius:6px;font-size:11px;font-weight:800;background:#eef2ff;color:#4338ca;margin-right:6px;">${n.category}</span><span style="font-size:14px;font-weight:600;${isDone ? 'text-decoration:line-through;color:#94a3b8;' : ''}">${n.text}</span></div></label>`;
+        }).join('');
+    }
+
+    function renderTeacherAdmin() {
+      if (!session || session.role !== 'teacher') return;
+      const alSel = document.getElementById('autoLogoutSelect');
+      if (alSel) alSel.value = String((appData.settings && appData.settings.autoLogoutMinutes) || 10);
+      document.getElementById('notifyEmailLabel').textContent = `收件人：${(appData.settings && appData.settings.notifyEmail) || 'linda0582@gmail.com'}`;
+
+      if (appData.accounts && appData.accounts.length) {
+        document.getElementById('accountManagerGrid').innerHTML = appData.accounts.map(a => `
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;" class="space-y">
+            <div style="font-size:13px;font-weight:800;">${a.label}</div>
+            <div style="display:flex;gap:6px;">
+              <input type="text" data-acc-role="${a.role}" data-acc-field="account" value="${a.account}" class="acc-edit input-field" style="padding:5px 8px;font-size:12px;font-family:monospace;" title="帳號" />
+              <input type="text" data-acc-role="${a.role}" data-acc-field="pass" value="${a.pass}" class="acc-edit input-field" style="padding:5px 8px;font-size:12px;font-family:monospace;width:90px;" title="密碼" />
+            </div>
+          </div>
+        `).join('');
+      }
+
+      const missingBooks = appData.students.filter(s => s.book === 'missing').length;
+      const missingPhones = appData.students.filter(s => s.phone === 'missing').length;
+      const items = [
+        { label: '聯絡簿長（07:30 繳交登記）', ok: missingBooks === 0, detail: missingBooks === 0 ? '全班已收齊' : `仍有 ${missingBooks} 人缺交` },
+        { label: '副班長（07:50 早上出缺席）', ok: appData.confirmations.morningAttendance, detail: appData.confirmations.morningAttendance ? '已完成點名' : '尚未點名' },
+        { label: '副班長（午休出缺席）', ok: appData.confirmations.noonAttendance, detail: appData.confirmations.noonAttendance ? '已完成點名' : '尚未登記午休出缺席' },
+        { label: '風紀股長（07:30 手機繳交）', ok: missingPhones === 0, detail: missingPhones === 0 ? '全數已交或未帶' : `仍有 ${missingPhones} 人未交` },
+        { label: '考試長（本週分數回報）', ok: appData.confirmations.weeklyScoresSubmitted, detail: appData.confirmations.weeklyScoresSubmitted ? '已確認登錄完畢' : '尚未點選結算' },
+        { label: '副學藝（今日聯絡簿事項）', ok: appData.notes.length > 0, detail: appData.notes.length > 0 ? `已填寫 ${appData.notes.length} 則` : '尚未填寫' }
+      ];
+      const pending = items.filter(i => !i.ok);
+      const badge = document.getElementById('auditStatusBadge');
+      badge.style.background = pending.length ? '#ffe4e6' : '#d1fae5';
+      badge.style.color = pending.length ? '#be123c' : '#065f46';
+      badge.textContent = pending.length ? `尚有 ${pending.length} 項未完成` : '全數完成';
+
+      document.getElementById('auditTaskList').innerHTML = items.map(i => `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:10px;border:1px solid ${i.ok ? '#a7f3d0' : '#fecdd3'};background:${i.ok ? '#ecfdf5' : '#fff1f2'};font-size:13px;"><span style="font-weight:700;">${i.label}</span><span style="font-weight:800;color:${i.ok ? '#059669' : '#e11d48'};">${i.ok ? '✓ ' : '⚠ '}${i.detail}</span></div>`).join('');
+      const clsName = (appData.settings && appData.settings.className) || '801';
+      document.getElementById('emailSubjectPreview').textContent = pending.length === 0 ? `[${clsName} 班級系統] ${appData.today} 今日班級事務已全數登記完成` : `[${clsName} 班級系統] 16:00 提醒：今日尚有 ${pending.length} 項事務未完成登記`;
+      document.getElementById('emailBodyPreview').textContent = pending.length === 0
+        ? `老師您好：\n\n今日（${appData.todayLabel}）${clsName} 班所有幹部登記項目皆已完成。\n\n— 班級事務自動化系統`
+        : `老師您好：\n\n系統於 16:00 自動檢查，發現今日（${appData.todayLabel}）尚有以下項目未完成登記或仍有缺交：\n\n` + pending.map((p, idx) => `${idx + 1}. ${p.label} — ${p.detail}`).join('\n') + `\n\n請於放學前提醒相關幹部補齊。\n— 班級事務自動化系統`;
+
+      const bookRepeat = appData.students.filter(s => s.weeklyLateBooks >= 2 || s.book === 'missing');
+      const absenceList = appData.students.filter(s => s.weeklyAbsences > 0 || s.morning !== 'present');
+      const examRows = appData.exams.map(ex => {
+        const vals = Object.values(ex.scores).filter(v => v !== null && v !== '' && !isNaN(Number(v))).map(Number);
+        const avg = vals.length ? (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1) : '--';
+        const low = appData.students.filter(s => ex.scores[s.id] !== null && ex.scores[s.id] !== undefined && ex.scores[s.id] !== '' && Number(ex.scores[s.id]) < 60).map(s => `${padSeat(s.id)}${s.name}(${ex.scores[s.id]})`);
+        return { name: ex.name, date: ex.date, avg, low: low.length ? low.join('、') : '無' };
+      });
+      document.getElementById('weeklyReportContent').innerHTML = `
+        <div style="border-bottom:1px solid #e2e8f0;padding-bottom:10px;"><div style="font-size:16px;font-weight:800;">${clsName} 班 本週資訊單（學習週報素材）</div><div style="font-size:12px;color:#64748b;">統計區間：${appData.weekLabel || ''}</div></div>
+        <div class="grid-2">
+          <div class="card" style="padding:12px;"><div style="font-weight:800;font-size:13px;margin-bottom:4px;">1. 聯絡簿缺交／遲交關注名單</div><div style="font-size:12.5px;color:#475569;">${bookRepeat.length ? bookRepeat.map(s => `${padSeat(s.id)} ${s.name}（本週累計 ${s.weeklyLateBooks} 次）`).join('、') : '無'}</div></div>
+          <div class="card" style="padding:12px;"><div style="font-weight:800;font-size:13px;margin-bottom:4px;">2. 本週出缺席異常紀錄</div><div style="font-size:12.5px;color:#475569;">${absenceList.length ? absenceList.map(s => `${padSeat(s.id)} ${s.name}（${(ATTENDANCE_LABELS[s.morning] || ATTENDANCE_LABELS.present).text}）`).join('、') : '全勤'}</div></div>
+        </div>
+        <div class="card" style="padding:12px;"><div style="font-weight:800;font-size:13px;margin-bottom:8px;">3. 本週考試成績摘要</div>${examRows.length ? `<table><thead><tr><th>科目名稱</th><th>日期</th><th>班平均</th><th>待加強 (&lt;60)</th></tr></thead><tbody>${examRows.map(r => `<tr><td style="font-weight:800;">${r.name}</td><td>${r.date}</td><td style="font-weight:800;color:#4338ca;">${r.avg}</td><td style="color:#be123c;">${r.low}</td></tr>`).join('')}</tbody></table>` : '<div style="font-size:12.5px;color:#94a3b8;">尚無考試紀錄</div>'}</div>
+        <div class="card" style="padding:12px;"><div style="font-weight:800;font-size:13px;margin-bottom:6px;">4. 本週課堂老師登記紀錄（${appData.classroomLogs.length} 筆）</div>${appData.classroomLogs.length ? `<ul style="padding-left:18px;font-size:12.5px;color:#475569;line-height:1.7;">${appData.classroomLogs.map(l => { const st = appData.students.find(s => s.id === l.studentId); return `<li>[${l.type}] ${l.date} ${l.period}｜<strong>${st ? padSeat(st.id) + ' ' + st.name : ''}</strong>（${l.teacher}）：${l.reason}</li>`; }).join('')}</ul>` : '<div style="font-size:12.5px;color:#94a3b8;">無</div>'}</div>
+        <div class="card" style="padding:12px;"><div style="font-weight:800;font-size:13px;margin-bottom:6px;">5. 今日重點聯絡事項</div>${appData.notes.length ? `<ul style="padding-left:18px;font-size:12.5px;color:#475569;">${appData.notes.map(n => `<li>[${n.category}] ${n.text}</li>`).join('')}</ul>` : '<div style="font-size:12.5px;color:#94a3b8;">無</div>'}</div>
+      `;
+    }
+
+    // ==================== EVENTS ====================
+    document.getElementById('loginForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const acc = document.getElementById('loginAccount').value.trim();
+      const pwd = document.getElementById('loginPassword').value.trim();
+      const btn = document.getElementById('loginSubmitBtn');
+      btn.disabled = true; btn.textContent = '驗證中...';
+      google.script.run
+        .withSuccessHandler(res => {
+          btn.disabled = false; btn.textContent = '登入並前往專屬介面';
+          if (!res.ok) { showToast(res.message || '帳號或密碼錯誤', 'error'); return; }
+          session = res.session;
+          appData = res.data;
+          if (!uiState.activeExamId && appData.exams.length) uiState.activeExamId = appData.exams[appData.exams.length - 1].id;
+          resetSessionExpiry();
+          document.getElementById('loginAccount').value = '';
+          document.getElementById('loginPassword').value = '';
+          renderAll();
+          showToast(`歡迎！已自動跳轉至「${session.label}」專屬畫面`, 'success');
+        })
+        .withFailureHandler(err => {
+          btn.disabled = false; btn.textContent = '登入並前往專屬介面';
+          showToast('登入連線失敗：' + (err.message || ''), 'error');
+        })
+        .loginUser(acc, pwd);
+    });
+
+    document.getElementById('openPublicAirplayBtn').addEventListener('click', () => { session = { role: 'public-airplay', label: '大屏投影（唯讀）' }; sessionExpiresAt = null; renderAll(); fetchCloudData(false); });
+    document.getElementById('openPublicContactBookBtn').addEventListener('click', () => { session = { role: 'public-contactbook', label: '線上聯絡簿（唯讀）' }; sessionExpiresAt = null; renderAll(); fetchCloudData(false); });
+    document.getElementById('logoutBtn').addEventListener('click', () => { session = null; sessionExpiresAt = null; uiState.isFullscreen = false; renderAll(); showToast('已登出並返回首頁'); });
+    document.getElementById('manualRefreshBtn').addEventListener('click', () => fetchCloudData(false));
+
+    document.querySelectorAll('.mode-btn').forEach(btn => btn.addEventListener('click', () => {
+      uiState.viewModes[btn.dataset.modeModule] = btn.dataset.modeVal;
+      saveJson(LOCAL_MODES_KEY, uiState.viewModes);
+      renderAll();
+    }));
+    document.querySelectorAll('#teacherNav .nav-btn').forEach(b => b.addEventListener('click', () => { uiState.teacherView = b.dataset.tview; renderAll(); }));
+    document.getElementById('teacherCadreSelect').addEventListener('change', e => { uiState.teacherSelectedCadre = e.target.value; renderAll(); });
+
+    document.getElementById('simTimeSelect').addEventListener('change', e => { uiState.simTime = e.target.value; renderAirplay(); });
+    document.getElementById('viewTeacherBtn').addEventListener('click', () => { uiState.perspective = 'teacher'; renderAirplay(); });
+    document.getElementById('viewStudentBtn').addEventListener('click', () => { uiState.perspective = 'student'; renderAirplay(); });
+    document.querySelectorAll('.layer-btn[data-layer]').forEach(b => b.addEventListener('click', () => { uiState.seatLayer = b.dataset.layer; renderAirplay(); }));
+    document.getElementById('toggleFullscreenBtn').addEventListener('click', () => { uiState.isFullscreen = !uiState.isFullscreen; renderRoute(); });
+    document.getElementById('exitFullscreenBtn').addEventListener('click', () => { uiState.isFullscreen = false; renderRoute(); });
+
+    function submitScan() {
+      const inp = document.getElementById('barcodeInput');
+      const raw = inp.value.trim(); if (!raw) return;
+      const isLate = document.getElementById('lateModeToggle').checked;
+      inp.value = '';
+      runServer('scanRfidBook', [getAuth(), raw, isLate], res => {
+        if (!res.ok) { showToast(res.message, 'error'); return; }
+        const st = appData.students.find(s => s.id === res.student.id);
+        if (st) st.book = res.status;
+        document.getElementById('lastScanFeedback').innerHTML = `<span style="color:#059669;font-weight:800;">✓ 感應成功：${padSeat(res.student.id)} ${res.student.name}（${res.status === 'late' ? '遲交' : '準時'}）</span>`;
+        renderAll(); showToast(`嗶！${padSeat(res.student.id)} ${res.student.name} 登記完成`, 'success');
+      });
+    }
+    document.getElementById('submitScanBtn').addEventListener('click', submitScan);
+    document.getElementById('barcodeInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submitScan(); } });
+    document.getElementById('markAllBooksOnTimeBtn').addEventListener('click', () => {
+      appData.students.forEach(s => s.book = 'ontime'); renderAll();
+      runServer('markAllBooksOnTime', [getAuth()], () => showToast('已全部設為準時並同步至雲端', 'success'));
+    });
+    document.getElementById('bookListBody').addEventListener('click', e => {
+      const b = e.target.closest('.set-book-btn'); if (!b) return;
+      const sid = Number(b.dataset.setBookId), val = b.dataset.setBookVal;
+      const st = appData.students.find(s => s.id === sid); if (!st) return;
+      st.book = val; renderAll();
+      runServer('saveBookStatus', [getAuth(), sid, val]);
+    });
+    document.getElementById('bookStudentGrid').addEventListener('click', e => {
+      const b = e.target.closest('.toggle-book-btn'); if (!b) return;
+      const sid = Number(b.dataset.toggleBook);
+      const st = appData.students.find(s => s.id === sid); if (!st) return;
+      st.book = { ontime: 'late', late: 'missing', missing: 'ontime' }[st.book]; renderAll();
+      runServer('saveBookStatus', [getAuth(), sid, st.book]);
+    });
+
+    document.getElementById('attendanceListBody').addEventListener('click', e => {
+      const b = e.target.closest('.att-btn'); if (!b) return;
+      const sid = Number(b.dataset.attId), period = b.dataset.attPeriod, val = b.dataset.attVal;
+      const st = appData.students.find(s => s.id === sid); if (!st) return;
+      st[period] = val; if (period === 'noon') appData.confirmations.noonAttendance = true; renderAll();
+      runServer('saveAttendance', [getAuth(), sid, period, val]);
+    });
+    document.getElementById('attendanceGridWrap').addEventListener('click', e => {
+      const b = e.target.closest('.cycle-att-btn'); if (!b) return;
+      const sid = Number(b.dataset.cycleAtt), period = b.dataset.cyclePeriod;
+      const st = appData.students.find(s => s.id === sid); if (!st) return;
+      const order = ['present', 'late', 'sick', 'leave', 'absent'];
+      st[period] = order[(order.indexOf(st[period]) + 1) % order.length];
+      if (period === 'noon') appData.confirmations.noonAttendance = true; renderAll();
+      runServer('saveAttendance', [getAuth(), sid, period, st[period]]);
+    });
+    document.getElementById('confirmMorningBtn').addEventListener('click', () => {
+      appData.confirmations.morningAttendance = true; renderAll();
+      runServer('confirmAttendancePeriod', [getAuth(), 'morning'], () => showToast('早自習點名已送出', 'success'));
+    });
+    document.getElementById('confirmNoonBtn').addEventListener('click', () => {
+      appData.students.forEach(s => { if (s.noon === 'unset') s.noon = s.morning === 'sick' ? 'sick' : 'present'; });
+      appData.confirmations.noonAttendance = true; renderAll();
+      runServer('confirmAttendancePeriod', [getAuth(), 'noon'], () => showToast('午休點名已完成', 'success'));
+    });
+
+    document.getElementById('phoneListBody').addEventListener('click', e => {
+      const b = e.target.closest('.set-phone-btn'); if (!b) return;
+      const sid = Number(b.dataset.setPhoneId), val = b.dataset.setPhoneVal;
+      const st = appData.students.find(s => s.id === sid); if (!st) return;
+      st.phone = val; renderAll();
+      runServer('savePhoneStatus', [getAuth(), sid, val]);
+    });
+    document.getElementById('phoneStudentGrid').addEventListener('click', e => {
+      const b = e.target.closest('.toggle-phone-btn'); if (!b) return;
+      const sid = Number(b.dataset.togglePhone);
+      const st = appData.students.find(s => s.id === sid); if (!st) return;
+      st.phone = { in: 'missing', missing: 'none', none: 'in' }[st.phone]; renderAll();
+      runServer('savePhoneStatus', [getAuth(), sid, st.phone]);
+    });
+    document.getElementById('markAllPhonesInBtn').addEventListener('click', () => {
+      appData.students.forEach(s => { if (s.phone !== 'none') s.phone = 'in'; }); renderAll();
+      runServer('markAllPhonesIn', [getAuth()], () => showToast('已設為全數已交', 'success'));
+    });
+
+    document.getElementById('examSelect').addEventListener('change', e => { uiState.activeExamId = e.target.value; renderCadreExam(); });
+    document.getElementById('addExamBtn').addEventListener('click', () => {
+      const inp = document.getElementById('newExamNameInput'), name = inp.value.trim();
+      if (!name) { showToast('請輸入考試名稱', 'warning'); return; }
+      runServer('addExam', [getAuth(), name], res => {
+        appData.exams.push({ id: res.id, name, date: appData.today, scores: {} });
+        uiState.activeExamId = res.id; inp.value = ''; renderAll(); showToast(`已新增考試：${name}`, 'success');
+      });
+    });
+    function handleScoreChange(e) {
+      const inp = e.target.closest('.score-input'); if (!inp) return;
+      const sid = Number(inp.dataset.scoreSid);
+      const exam = appData.exams.find(ex => ex.id === uiState.activeExamId); if (!exam) return;
+      const val = inp.value === '' ? null : Math.max(0, Math.min(100, Number(inp.value)));
+      exam.scores[sid] = val; updateExamSummary(exam);
+      const stCell = document.getElementById(`score-status-${sid}`);
+      if (stCell) stCell.innerHTML = val === null ? '<span class="pill pill-slate">缺考／未填</span>' : val < 60 ? '<span class="pill pill-rose">待加強</span>' : '<span class="pill pill-emerald">及格</span>';
+      runServer('saveExamScore', [getAuth(), exam.id, sid, val === null ? '' : val]);
+    }
+    function handleScoreKeydown(e) {
+      if (e.key !== 'Enter') return;
+      const inp = e.target.closest('.score-input'); if (!inp) return;
+      e.preventDefault();
+      const container = inp.closest('tbody, #scoreInputGrid');
+      const all = Array.from(container.querySelectorAll('.score-input'));
+      const next = all[all.indexOf(inp) + 1];
+      if (next) { next.focus(); next.select(); }
+    }
+    document.getElementById('scoreListBody').addEventListener('change', handleScoreChange);
+    document.getElementById('scoreListBody').addEventListener('keydown', handleScoreKeydown);
+    document.getElementById('scoreInputGrid').addEventListener('change', handleScoreChange);
+    document.getElementById('scoreInputGrid').addEventListener('keydown', handleScoreKeydown);
+    document.getElementById('submitScoresWeeklyBtn').addEventListener('click', () => {
+      const nextVal = !appData.confirmations.weeklyScoresSubmitted;
+      appData.confirmations.weeklyScoresSubmitted = nextVal; renderAll();
+      runServer('toggleWeeklyScoresSubmitted', [getAuth(), nextVal], () => showToast(nextVal ? '已回報本週成績' : '已取消回報', 'success'));
+    });
+
+    document.getElementById('addNoteForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const inp = document.getElementById('noteContentInput'), text = inp.value.trim(); if (!text) return;
+      const cat = document.getElementById('noteCategory').value;
+      runServer('addNote', [getAuth(), cat, text], res => {
+        appData.notes.push({ id: res.id, date: appData.today, category: cat, text });
+        inp.value = ''; renderAll(); showToast('已新增聯絡簿事項', 'success');
+      });
+    });
+    document.getElementById('cadreNoteList').addEventListener('click', e => {
+      const b = e.target.closest('.del-note-btn'); if (!b) return;
+      const id = b.dataset.delNote;
+      appData.notes = appData.notes.filter(n => n.id !== id); renderAll();
+      runServer('deleteNote', [getAuth(), id]);
+    });
+
+    document.getElementById('addClassroomLogForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const sid = Number(document.getElementById('clStudentSelect').value);
+      const period = document.getElementById('clPeriodSelect').value;
+      const teacher = document.getElementById('clTeacherInput').value.trim();
+      const type = document.getElementById('clTypeSelect').value;
+      const reason = document.getElementById('clReasonInput').value.trim();
+      if (!teacher || !reason) return;
+      runServer('addClassroomLog', [getAuth(), sid, period, teacher, type, reason], res => {
+        appData.classroomLogs.unshift({ id: res.id, date: appData.today, period, studentId: sid, teacher, type, reason });
+        document.getElementById('clReasonInput').value = ''; renderAll(); showToast('已新增課堂登記紀錄', 'success');
+      });
+    });
+    document.querySelectorAll('.cl-filter-btn').forEach(b => b.addEventListener('click', () => { uiState.clFilter = b.dataset.clFilter; renderCadreClassroom(); }));
+    document.getElementById('classroomLogBody').addEventListener('click', e => {
+      const b = e.target.closest('.del-cl-btn'); if (!b) return;
+      const id = b.dataset.delCl;
+      appData.classroomLogs = appData.classroomLogs.filter(l => l.id !== id); renderAll();
+      runServer('deleteClassroomLog', [getAuth(), id]);
+    });
+
+    document.getElementById('onlineContactBookList').addEventListener('change', e => {
+      const c = e.target.closest('.note-check'); if (!c) return;
+      localChecks[c.dataset.checkNote] = c.checked;
+      saveJson(LOCAL_CHECKS_KEY, localChecks);
+      renderOnlineContactBook();
+    });
+    document.getElementById('copyContactBookBtn').addEventListener('click', () => {
+      const clsName = (appData.settings && appData.settings.className) || '801';
+      copyText(`【${clsName} 班 ${appData.todayLabel} 聯絡簿】\n` + appData.notes.map((n, i) => `${i + 1}. [${n.category}] ${n.text}`).join('\n'), '已複製今日聯絡簿');
+    });
+
+    document.getElementById('accountManagerGrid').addEventListener('change', e => {
+      const inp = e.target.closest('.acc-edit'); if (!inp) return;
+      const role = inp.dataset.accRole;
+      const a = appData.accounts.find(x => x.role === role); if (!a || !inp.value.trim()) return;
+      a[inp.dataset.accField] = inp.value.trim();
+      runServer('updateAccountCredential', [getAuth(), role, a.account, a.pass], () => {
+        if (role === 'teacher' && session) { session.account = a.account; session.pass = a.pass; }
+        showToast(`已更新「${a.label}」登入設定`, 'success');
+      });
+    });
+    document.getElementById('autoLogoutSelect').addEventListener('change', e => {
+      const mins = Number(e.target.value);
+      appData.settings.autoLogoutMinutes = mins;
+      resetSessionExpiry();
+      runServer('updateSystemSetting', [getAuth(), 'autoLogoutMinutes', mins], () => showToast(`已設定無操作 ${mins} 分鐘後自動登出`, 'success'));
+    });
+    document.getElementById('sendRealEmailBtn').addEventListener('click', () => {
+      runServer('sendManualReminderEmail', [getAuth()], res => showToast(`已成功寄出提醒信至 ${res.email}`, 'success'));
+    });
+    document.getElementById('copyWeeklyTextBtn').addEventListener('click', () => {
+      const clsName = (appData.settings && appData.settings.className) || '801';
+      const lines = [`【${clsName} 班 本週資訊單（${appData.weekLabel}）】`, '', '一、聯絡簿關注名單：', appData.students.filter(s => s.weeklyLateBooks >= 2 || s.book === 'missing').map(s => `${padSeat(s.id)} ${s.name}`).join('、') || '無', '', '二、本週考試平均：', ...(appData.exams.length ? appData.exams.map(ex => { const v = Object.values(ex.scores).filter(x => x !== null && x !== '').map(Number); return `- ${ex.name}：${v.length ? (v.reduce((a,b)=>a+b,0)/v.length).toFixed(1) : '--'}`; }) : ['無']), '', '三、本週課堂老師登記紀錄：', ...(appData.classroomLogs.length ? appData.classroomLogs.map(l => { const st = appData.students.find(s => s.id === l.studentId); return `- [${l.type}] ${l.date} ${l.period} ${st ? padSeat(st.id) + ' ' + st.name : ''}（${l.teacher}）：${l.reason}`; }) : ['無']), '', '四、今日聯絡事項：', ...(appData.notes.length ? appData.notes.map(n => `- [${n.category}] ${n.text}`) : ['無'])];
+      copyText(lines.join('\n'), '已複製本週資訊單純文字');
+    });
+    document.getElementById('exportCsvBtn').addEventListener('click', () => {
+      const bookMap = { ontime: '準時', late: '遲交', missing: '缺交' }, phoneMap = { in: '已交', missing: '未交', none: '未帶/假' };
+      const rows = [['座號', '姓名', '今日聯絡簿', '今日手機', '早上出缺席', '午休出缺席', '本週課堂登記', ...appData.exams.map(e => e.name)]];
+      appData.students.forEach(s => {
+        const logs = appData.classroomLogs.filter(l => l.studentId === s.id).map(l => `[${l.type}]${l.teacher}:${l.reason}`).join('；');
+        rows.push([padSeat(s.id), s.name, bookMap[s.book], phoneMap[s.phone], (ATTENDANCE_LABELS[s.morning] || ATTENDANCE_LABELS.present).text, (ATTENDANCE_LABELS[s.noon] || ATTENDANCE_LABELS.unset).text, logs, ...appData.exams.map(ex => ex.scores[s.id] ?? '')]);
+      });
+      const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      const a = document.createElement('a'); a.href = url; a.download = `${(appData.settings && appData.settings.className) || '801'}班_本週資訊單_${appData.today || 'export'}.csv`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+      showToast('已下載 CSV 資訊單', 'success');
+    });
+    document.getElementById('printReportBtn').addEventListener('click', () => window.print());
+
+    // 初始先背景載入公開資訊（班級名稱等）
+    fetchCloudData(true);
+  </script>
+</body>
+</html>
