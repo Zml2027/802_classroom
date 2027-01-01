@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>801 班級事務登記與導師看板系統</title>
+  <title>802 班級事務登記與導師看板系統</title>
   <style>
     :root {
       --bg: #f8fafc; --card: #ffffff; --text: #0f172a; --muted: #64748b; --border: #e2e8f0;
@@ -136,9 +136,9 @@
   <header id="appHeader" class="hidden">
     <div class="header-inner">
       <div class="brand">
-        <div id="brandClassIcon" class="brand-icon">801</div>
+        <div id="brandClassIcon" class="brand-icon">802</div>
         <div class="brand-title">
-          <span id="brandTitleText">801 班級事務系統</span>
+          <span id="brandTitleText">802 班級事務系統</span>
           <span id="currentRoleBadge" class="role-pill">身分</span>
         </div>
       </div>
@@ -165,8 +165,8 @@
     <section id="view-login" class="login-wrap space-y">
       <div class="login-card space-y">
         <div style="text-align:center;">
-          <div id="loginClassIcon" style="width:54px;height:54px;margin:0 auto 12px;border-radius:16px;background:var(--primary);color:#fff;font-weight:800;font-size:20px;display:flex;align-items:center;justify-content:center;">801</div>
-          <h1 id="loginTitle" style="font-size:22px;font-weight:800;">801 班級事務系統</h1>
+          <div id="loginClassIcon" style="width:54px;height:54px;margin:0 auto 12px;border-radius:16px;background:var(--primary);color:#fff;font-weight:800;font-size:20px;display:flex;align-items:center;justify-content:center;">802</div>
+          <h1 id="loginTitle" style="font-size:22px;font-weight:800;">802 班級事務系統</h1>
           <p style="font-size:13px;color:#64748b;margin-top:4px;">輸入幹部或導師帳密，系統自動跳轉至專屬登記畫面</p>
         </div>
 
@@ -213,7 +213,7 @@
             <span id="airplaySlotBadge" class="airplay-slot">07:50 晨間大屏投影</span>
             <span id="airplayDateText" style="font-size:13px;color:#cbd5e1;">載入中...</span>
           </div>
-          <h2 id="airplayHeading" style="font-size:20px;font-weight:800;">801 班級即時狀態看板</h2>
+          <h2 id="airplayHeading" style="font-size:20px;font-weight:800;">802 班級即時狀態看板</h2>
         </div>
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
           <select id="simTimeSelect" aria-label="投影時段" style="background:#1e293b;color:#fff;border:1px solid #334155;border-radius:10px;padding:7px 10px;font-size:12.5px;font-weight:700;">
@@ -480,7 +480,7 @@
     <section id="view-contactbook" class="workspace-panel hidden space-y" style="max-width:780px;margin:0 auto;">
       <div style="background:linear-gradient(135deg,#4f46e5,#2563eb);color:#fff;border-radius:16px;padding:24px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;">
         <div>
-          <span id="cbClassBadge" style="font-size:11px;font-weight:800;background:rgba(255,255,255,0.2);padding:3px 10px;border-radius:999px;">801 班線上聯絡簿</span>
+          <span id="cbClassBadge" style="font-size:11px;font-weight:800;background:rgba(255,255,255,0.2);padding:3px 10px;border-radius:999px;">802 班線上聯絡簿</span>
           <h2 id="cbDateTitle" style="font-size:24px;font-weight:800;margin-top:8px;">載入中...</h2>
           <p style="font-size:13px;color:#e0e7ff;margin-top:4px;">勾選進度僅儲存在本機瀏覽器，不同裝置間不會互相干涉</p>
         </div>
@@ -558,8 +558,8 @@
   <div id="toastContainer"></div>
 
   <script>
-    const LOCAL_CHECKS_KEY = 'class_801_prod_local_contact_checks';
-    const LOCAL_MODES_KEY = 'class_801_prod_view_modes';
+    const LOCAL_CHECKS_KEY = 'class_802_prod_local_contact_checks';
+    const LOCAL_MODES_KEY = 'class_802_prod_view_modes';
 
     const ATTENDANCE_LABELS = {
       present: { text: '出席', cls: 'choice-ok' },
@@ -574,7 +574,7 @@
     let sessionExpiresAt = null;
     let appData = {
       today: '', todayLabel: '', weekLabel: '',
-      settings: { className: '801', notifyEmail: 'linda0582@gmail.com', autoLogoutMinutes: 10 },
+      settings: { className: '802', notifyEmail: 'linda0582@gmail.com', autoLogoutMinutes: 10 },
       students: [], exams: [], notes: [], classroomLogs: [],
       confirmations: { morningAttendance: false, noonAttendance: false, weeklyScoresSubmitted: false },
       accounts: []
@@ -701,7 +701,7 @@
 
     // ==================== RENDER ====================
     function renderAll() {
-      const clsName = (appData.settings && appData.settings.className) || '801';
+      const clsName = (appData.settings && appData.settings.className) || '802';
       document.getElementById('brandClassIcon').textContent = clsName;
       document.getElementById('loginClassIcon').textContent = clsName;
       document.getElementById('brandTitleText').textContent = `${clsName} 班級事務系統`;
@@ -1029,7 +1029,7 @@
       badge.textContent = pending.length ? `尚有 ${pending.length} 項未完成` : '全數完成';
 
       document.getElementById('auditTaskList').innerHTML = items.map(i => `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:10px;border:1px solid ${i.ok ? '#a7f3d0' : '#fecdd3'};background:${i.ok ? '#ecfdf5' : '#fff1f2'};font-size:13px;"><span style="font-weight:700;">${i.label}</span><span style="font-weight:800;color:${i.ok ? '#059669' : '#e11d48'};">${i.ok ? '✓ ' : '⚠ '}${i.detail}</span></div>`).join('');
-      const clsName = (appData.settings && appData.settings.className) || '801';
+      const clsName = (appData.settings && appData.settings.className) || '802';
       document.getElementById('emailSubjectPreview').textContent = pending.length === 0 ? `[${clsName} 班級系統] ${appData.today} 今日班級事務已全數登記完成` : `[${clsName} 班級系統] 16:00 提醒：今日尚有 ${pending.length} 項事務未完成登記`;
       document.getElementById('emailBodyPreview').textContent = pending.length === 0
         ? `老師您好：\n\n今日（${appData.todayLabel}）${clsName} 班所有幹部登記項目皆已完成。\n\n— 班級事務自動化系統`
@@ -1263,7 +1263,7 @@
       renderOnlineContactBook();
     });
     document.getElementById('copyContactBookBtn').addEventListener('click', () => {
-      const clsName = (appData.settings && appData.settings.className) || '801';
+      const clsName = (appData.settings && appData.settings.className) || '802';
       copyText(`【${clsName} 班 ${appData.todayLabel} 聯絡簿】\n` + appData.notes.map((n, i) => `${i + 1}. [${n.category}] ${n.text}`).join('\n'), '已複製今日聯絡簿');
     });
 
@@ -1287,7 +1287,7 @@
       runServer('sendManualReminderEmail', [getAuth()], res => showToast(`已成功寄出提醒信至 ${res.email}`, 'success'));
     });
     document.getElementById('copyWeeklyTextBtn').addEventListener('click', () => {
-      const clsName = (appData.settings && appData.settings.className) || '801';
+      const clsName = (appData.settings && appData.settings.className) || '802';
       const lines = [`【${clsName} 班 本週資訊單（${appData.weekLabel}）】`, '', '一、聯絡簿關注名單：', appData.students.filter(s => s.weeklyLateBooks >= 2 || s.book === 'missing').map(s => `${padSeat(s.id)} ${s.name}`).join('、') || '無', '', '二、本週考試平均：', ...(appData.exams.length ? appData.exams.map(ex => { const v = Object.values(ex.scores).filter(x => x !== null && x !== '').map(Number); return `- ${ex.name}：${v.length ? (v.reduce((a,b)=>a+b,0)/v.length).toFixed(1) : '--'}`; }) : ['無']), '', '三、本週課堂老師登記紀錄：', ...(appData.classroomLogs.length ? appData.classroomLogs.map(l => { const st = appData.students.find(s => s.id === l.studentId); return `- [${l.type}] ${l.date} ${l.period} ${st ? padSeat(st.id) + ' ' + st.name : ''}（${l.teacher}）：${l.reason}`; }) : ['無']), '', '四、今日聯絡事項：', ...(appData.notes.length ? appData.notes.map(n => `- [${n.category}] ${n.text}`) : ['無'])];
       copyText(lines.join('\n'), '已複製本週資訊單純文字');
     });
@@ -1300,7 +1300,7 @@
       });
       const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
       const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-      const a = document.createElement('a'); a.href = url; a.download = `${(appData.settings && appData.settings.className) || '801'}班_本週資訊單_${appData.today || 'export'}.csv`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+      const a = document.createElement('a'); a.href = url; a.download = `${(appData.settings && appData.settings.className) || '802'}班_本週資訊單_${appData.today || 'export'}.csv`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
       showToast('已下載 CSV 資訊單', 'success');
     });
     document.getElementById('printReportBtn').addEventListener('click', () => window.print());
