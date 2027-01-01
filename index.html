@@ -190,7 +190,7 @@
             <label style="font-size:12px;font-weight:800;color:#475569;display:block;margin-bottom:4px;">密碼</label>
             <input id="loginPassword" type="password" required autocomplete="current-password" class="input-field" placeholder="請輸入專屬密碼" />
           </div>
-          <button id="loginSubmitBtn" type="submit" class="btn-primary" style="width:100%;padding:12px;font-size:15px;">登入並前往專屬介面</button>
+          <button id="loginSubmitBtn" type="submit" class="btn-primary" style="width:100%;padding:12px;font-size:15px;">登入</button>
         </form>
 
         <div style="padding-top:14px;border-top:1px solid #f1f5f9;">
@@ -218,17 +218,14 @@
     <section id="view-airplay" class="workspace-panel hidden space-y">
       <div class="airplay-bar">
         <div>
-          <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
-            <span id="airplaySlotBadge" class="airplay-slot">07:50 晨間大屏投影</span>
-            <span id="airplayDateText" style="font-size:13px;color:#cbd5e1;">載入中...</span>
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+            <span id="airplayDateText" style="font-size:14px;font-weight:700;color:#cbd5e1;">載入中...</span>
+            <span id="airplayLiveClock" style="font-size:14px;font-weight:800;color:#6ee7b7;background:rgba(16,185,129,0.18);border:1px solid rgba(52,211,153,0.35);padding:2px 10px;border-radius:8px;font-variant-numeric:tabular-nums;letter-spacing:0.04em;">--:--:--</span>
           </div>
+
           <h2 id="airplayHeading" style="font-size:20px;font-weight:800;">802 班級即時狀態看板</h2>
         </div>
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
-          <select id="simTimeSelect" aria-label="投影時段" style="background:#1e293b;color:#fff;border:1px solid #334155;border-radius:10px;padding:7px 10px;font-size:12.5px;font-weight:700;">
-            <option value="07:50">07:50 晨間投影</option>
-            <option value="16:00">16:00 放學投影</option>
-          </select>
           <div class="seg-control">
             <button id="viewTeacherBtn" class="seg-btn">教師視角</button>
             <button id="viewStudentBtn" class="seg-btn">學生視角</button>
@@ -1072,7 +1069,16 @@
         }
       }
     }
-
+    function updateAirplayClock() {
+      const el = document.getElementById('airplayLiveClock');
+      if (!el) return;
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const ss = String(now.getSeconds()).padStart(2, '0');
+      el.textContent = `${hh}:${mm}:${ss}`;
+    }
+    setInterval(updateAirplayClock, 1000);
     function renderAirplay() {
       document.getElementById('airplayDateText').textContent = appData.todayLabel || '';
       document.getElementById('simTimeSelect').value = uiState.simTime;
@@ -1716,7 +1722,7 @@
       btn.disabled = true; btn.textContent = '驗證中...';
       callGasApi('loginUser', [acc, pwd])
         .then(res => {
-          btn.disabled = false; btn.textContent = '登入並前往專屬介面';
+          btn.disabled = false; btn.textContent = '登入';
           if (!res.ok) { showToast(res.message || '帳號或密碼錯誤', 'error'); return; }
           session = res.session;
           uiState.cadreView = 'work';
@@ -1730,7 +1736,7 @@
           showToast(`歡迎！已自動跳轉至「${session.label}」專屬畫面`, 'success');
         })
         .catch(err => {
-          btn.disabled = false; btn.textContent = '登入並前往專屬介面';
+          btn.disabled = false; btn.textContent = '登入';
           showToast('登入連線失敗：' + (err.message || ''), 'error');
         });
     });
@@ -1748,7 +1754,6 @@
     document.querySelectorAll('#teacherNav .nav-btn').forEach(b => b.addEventListener('click', () => { uiState.teacherView = b.dataset.tview; renderAll(); }));
     document.getElementById('teacherCadreSelect').addEventListener('change', e => { uiState.teacherSelectedCadre = e.target.value; renderAll(); });
 
-    document.getElementById('simTimeSelect').addEventListener('change', e => { uiState.simTime = e.target.value; renderAirplay(); });
     document.getElementById('viewTeacherBtn').addEventListener('click', () => { uiState.perspective = 'teacher'; renderAirplay(); });
     document.getElementById('viewStudentBtn').addEventListener('click', () => { uiState.perspective = 'student'; renderAirplay(); });
     document.querySelectorAll('.layer-btn[data-layer]').forEach(b => b.addEventListener('click', () => { uiState.seatLayer = b.dataset.layer; renderAirplay(); }));
