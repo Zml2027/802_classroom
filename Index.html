@@ -91,6 +91,12 @@
     .seat-rose { background: #fff1f2; border-color: #fda4af; color: #881337; }
     .seat-amber { background: #fffbeb; border-color: #fcd34d; color: #78350f; }
     .seat-slate { background: #f1f5f9; border-color: #cbd5e1; color: #475569; }
+    .seat-empty { background: transparent; border: 1px dashed #e2e8f0; min-height: 68px; border-radius: 12px; }
+    .seat-empty-edit { background: #f8fafc; border: 2px dashed #cbd5e1; color: #94a3b8; min-height: 68px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; cursor: pointer; transition: .12s; }
+    .seat-empty-edit:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
+    .seat-editable { cursor: pointer; }
+    .seat-editable:hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(79,70,229,0.14); border-color: var(--primary); }
+    .seat-selected { outline: 3px solid var(--primary); outline-offset: 2px; background: #eef2ff !important; border-color: var(--primary) !important; }
     .pill { display: inline-block; padding: 2px 6px; border-radius: 5px; font-size: 10px; font-weight: 800; }
     .pill-rose { background: #e11d48; color: #fff; } .pill-amber { background: #f59e0b; color: #fff; }
     .pill-purple { background: #7c3aed; color: #fff; } .pill-slate { background: #64748b; color: #fff; }
@@ -149,6 +155,11 @@
         <button data-tview="cadre-switch" class="nav-btn">檢視各幹部登記</button>
       </nav>
 
+      <nav id="cadreNav" class="nav-group hidden">
+        <button data-cview="work" class="nav-btn">📝 專屬登記區</button>
+        <button data-cview="airplay" class="nav-btn">📺 大屏投影看板</button>
+      </nav>
+
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
         <span id="syncIndicator">雲端已同步</span>
         <button id="manualRefreshBtn" class="btn-secondary" style="padding:5px 10px;font-size:12px;">↻ 重新整理</button>
@@ -183,11 +194,8 @@
         </form>
 
         <div style="padding-top:14px;border-top:1px solid #f1f5f9;">
-          <div style="font-size:11.5px;font-weight:800;color:#94a3b8;margin-bottom:8px;text-align:center;">免登入唯讀入口</div>
-          <div class="grid-2">
-            <button id="openPublicAirplayBtn" class="btn-secondary" style="padding:10px;">📺 教室大屏投影看板</button>
-            <button id="openPublicContactBookBtn" class="btn-secondary" style="padding:10px;">📖 線上聯絡簿（家長/學生）</button>
-          </div>
+          <div style="font-size:11.5px;font-weight:800;color:#94a3b8;margin-bottom:8px;text-align:center;">家長／學生免登入入口</div>
+          <button id="openPublicContactBookBtn" class="btn-secondary" style="width:100%;padding:11px;font-size:14px;">📖 線上聯絡簿（查閱今日與歷史聯絡事項）</button>
         </div>
       </div>
     </section>
@@ -201,6 +209,7 @@
         <option value="phone">風紀股長（07:30 手機繳交）</option>
         <option value="exam">考試長（平板分數登記）</option>
         <option value="notes">副學藝（聯絡簿事項）</option>
+        <option value="homework">各科作業繳交追蹤（誰交／誰沒交）</option>
         <option value="classroom">課堂老師登記紀錄</option>
       </select>
     </div>
@@ -235,11 +244,32 @@
               <h3 style="font-size:17px;font-weight:800;">班級座位表</h3>
               <span id="perspectiveHint" style="font-size:12px;padding:3px 9px;border-radius:999px;background:#f1f5f9;color:#475569;font-weight:600;">講台在下方（導師看全班）</span>
             </div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
               <button data-layer="all" class="layer-btn">綜合狀態</button>
               <button data-layer="book" class="layer-btn">聯絡簿</button>
               <button data-layer="phone" class="layer-btn">手機</button>
               <button data-layer="attendance" class="layer-btn">出缺席</button>
+              <button id="toggleSeatEditBtn" class="btn-secondary hidden" style="padding:5px 10px;font-size:12px;margin-left:4px;">🪑 編輯座位表</button>
+            </div>
+          </div>
+          <div id="seatEditorBar" class="hidden" style="margin-bottom:12px;padding:12px 14px;border-radius:12px;background:#eef2ff;border:1px solid #c7d2fe;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
+              <span style="font-size:13px;font-weight:800;color:#3730a3;">🪑 換位模式：點選任意兩格（學生或空位）即可對調</span>
+              <label style="font-size:12px;font-weight:700;color:#4338ca;">每排欄數
+                <select id="seatColsSelect" class="input-field" style="width:auto;padding:3px 7px;font-size:12px;margin-left:4px;">
+                  <option value="4">4 欄</option><option value="5">5 欄</option><option value="6">6 欄</option><option value="7">7 欄</option><option value="8">8 欄</option>
+                </select>
+              </label>
+              <label style="font-size:12px;font-weight:700;color:#4338ca;">共幾排
+                <select id="seatRowsSelect" class="input-field" style="width:auto;padding:3px 7px;font-size:12px;margin-left:4px;">
+                  <option value="4">4 排</option><option value="5">5 排</option><option value="6">6 排</option><option value="7">7 排</option>
+                </select>
+              </label>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button id="resetSeatsOrderBtn" class="btn-secondary" style="padding:6px 10px;font-size:12px;">依座號重排</button>
+              <button id="cancelSeatEditBtn" class="btn-secondary" style="padding:6px 10px;font-size:12px;">取消</button>
+              <button id="saveSeatEditBtn" class="btn-primary" style="padding:6px 12px;font-size:12px;">✓ 儲存座位表</button>
             </div>
           </div>
           <div id="podiumTop" class="podium hidden" style="margin-bottom:12px;">黑板 ／ 講台（教室前方）</div>
@@ -255,6 +285,14 @@
             </div>
             <div id="missingBookList" class="space-y"></div>
             <div id="lateBookSummary" class="hidden" style="margin-top:12px;padding-top:10px;border-top:1px solid #f1f5f9;font-size:12px;color:#b45309;font-weight:700;"></div>
+          </div>
+
+          <div id="airplayHwCard" class="card">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+              <h3 style="font-size:16px;font-weight:800;color:#9a3412;">各科作業缺交名單</h3>
+              <span id="airplayHwMissingBadge" style="padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800;background:#ffedd5;color:#c2410c;">0 項</span>
+            </div>
+            <div id="airplayHwMissingList" class="space-y" style="font-size:13px;"></div>
           </div>
 
           <div class="card">
@@ -369,27 +407,45 @@
       </div>
     </section>
 
-    <!-- ==================== WORKSPACE: CADRE 4 (EXAM) ==================== -->
+    <!-- ==================== WORKSPACE: CADRE 4 (EXAM CHIEF SUPERVISION) ==================== -->
     <section id="view-exam" class="workspace-panel hidden space-y">
       <div class="card" style="background:#fffbeb;border-color:#fcd34d;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
         <div>
-          <div style="font-weight:800;color:#78350f;font-size:15px;">考試長（平板）｜週五早上 10:00 成績結算提醒</div>
-          <div style="font-size:13px;color:#92400e;">清單模式輸入分數後按 Enter 自動跳下一位，離開欄位自動存檔。</div>
+          <div style="font-weight:800;color:#78350f;font-size:15px;">考試長（平板）｜監督各科小老師成績登錄（週五 10:00 結算）</div>
+          <div style="font-size:13px;color:#92400e;">請確認各科小老師皆已完成本週考試分數登錄，核對無誤後點選右側回報。</div>
         </div>
-        <button id="submitScoresWeeklyBtn" class="btn-amber">確認本週分數已登錄</button>
+        <button id="submitScoresWeeklyBtn" class="btn-amber">確認本週分數已監督完畢</button>
       </div>
+
+      <div class="card space-y">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+          <div>
+            <h3 style="font-size:16px;font-weight:800;">📋 本週各科小老師成績登錄監督看板</h3>
+            <p style="font-size:12.5px;color:#64748b;">自動追蹤各科小老師本週建考與填分進度，可一鍵檢視或協助補登</p>
+          </div>
+          <span id="examSuperviseSummary" style="font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;background:#eef2ff;color:#4338ca;"></span>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead><tr><th>科目／小老師</th><th>本週考試與登分進度</th><th>考試長核對</th><th style="text-align:right;">操作</th></tr></thead>
+            <tbody id="examSuperviseBody"></tbody>
+          </table>
+        </div>
+      </div>
+
       <div class="card space-y">
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <label style="font-size:14px;font-weight:800;">選擇考試：</label>
+            <label style="font-size:14px;font-weight:800;">檢視／補登考試：</label>
             <select id="examSelect" class="input-field" style="width:auto;"></select>
             <div class="mode-switch">
               <button data-mode-module="exam" data-mode-val="list" class="mode-btn">📋 清單模式</button>
               <button data-mode-module="exam" data-mode-val="grid" class="mode-btn">⊞ 格狀模式</button>
             </div>
           </div>
-          <div style="display:flex;gap:8px;align-items:center;">
-            <input id="newExamNameInput" type="text" class="input-field" style="width:200px;" placeholder="新增考試（如：英文L4）" />
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <select id="newExamSubjectSelect" class="input-field" style="width:auto;"></select>
+            <input id="newExamNameInput" type="text" class="input-field" style="width:180px;" placeholder="新增考試（如：L4小考）" />
             <button id="addExamBtn" class="btn-primary" style="white-space:nowrap;">新增考試</button>
           </div>
         </div>
@@ -407,9 +463,15 @@
     <!-- ==================== WORKSPACE: CADRE 5 (NOTES) ==================== -->
     <section id="view-notes" class="workspace-panel hidden">
       <div class="card space-y">
-        <div>
-          <h3 style="font-size:18px;font-weight:800;">副學藝｜登記今日聯絡簿事項</h3>
-          <p style="font-size:13px;color:#64748b;margin-top:2px;">新增後即時同步至「線上聯絡簿」與「大屏投影看板：今日提醒」</p>
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
+          <div>
+            <h3 style="font-size:18px;font-weight:800;">副學藝｜登記聯絡簿事項</h3>
+            <p style="font-size:13px;color:#64748b;margin-top:2px;">可切換日期補登或檢視歷史事項（含各科小老師登記的作業），即時同步至線上聯絡簿與大屏</p>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <label for="cadreNoteDateInput" style="font-size:12.5px;font-weight:800;color:#475569;">登記日期：</label>
+            <input id="cadreNoteDateInput" type="date" class="input-field" style="width:auto;padding:6px 10px;font-size:13px;font-weight:700;" />
+          </div>
         </div>
         <form id="addNoteForm" style="display:flex;flex-wrap:wrap;gap:8px;">
           <select id="noteCategory" class="input-field" style="width:140px;">
@@ -419,6 +481,149 @@
           <button type="submit" class="btn-primary">新增事項</button>
         </form>
         <div id="cadreNoteList" style="border:1px solid var(--border);border-radius:12px;overflow:hidden;"></div>
+      </div>
+    </section>
+
+    <!-- ==================== WORKSPACE: SUBJECT HELPER (小老師專區) ==================== -->
+    <section id="view-helper" class="workspace-panel hidden space-y">
+      <div class="card space-y">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+          <div>
+            <h3 id="helperHwTitle" style="font-size:18px;font-weight:800;">小老師｜本科作業繳交追蹤（誰交／誰沒交）</h3>
+            <p style="font-size:13px;color:#64748b;margin-top:2px;">建立本科作業並即時記錄全班繳交狀況，未交名單自動同步至教室大屏與週報</p>
+          </div>
+        </div>
+        <form id="helperAddHwForm" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+          <input id="helperNewHwInput" type="text" required class="input-field" style="flex:1;min-width:200px;" placeholder="新增本科作業名稱（例如：習作 P.20–22）" />
+          <input id="helperNewHwDate" type="date" class="input-field" style="width:auto;padding:8px 10px;font-size:13px;font-weight:700;" />
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:#475569;cursor:pointer;white-space:nowrap;">
+            <input type="checkbox" id="helperHwSyncNote" checked />
+            <span>同步到聯絡簿</span>
+          </label>
+          <button type="submit" class="btn-primary" style="white-space:nowrap;">新增本科作業</button>
+        </form>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding-top:6px;border-top:1px solid #f1f5f9;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <label style="font-size:14px;font-weight:800;">選擇作業：</label>
+            <select id="helperHwSelect" class="input-field" style="width:auto;"></select>
+            <button id="helperMarkAllHwBtn" type="button" class="btn-emerald-soft">✓ 全班一鍵設為已交</button>
+            <button id="helperDeleteHwBtn" type="button" class="btn-rose-soft">刪除作業</button>
+          </div>
+          <div class="mode-switch">
+            <button data-mode-module="helperHw" data-mode-val="list" class="mode-btn">📋 清單模式</button>
+            <button data-mode-module="helperHw" data-mode-val="grid" class="mode-btn">⊞ 格狀模式</button>
+          </div>
+        </div>
+        <div id="helperHwSummaryCards" class="stat-4"></div>
+        <div id="helperHwMissingStrip" class="hidden" style="padding:10px 14px;border-radius:12px;background:#fff1f2;border:1px solid #fecdd3;font-size:13px;color:#9f1239;font-weight:700;"></div>
+        <div id="helperHwListWrap" style="overflow-x:auto;">
+          <table>
+            <thead><tr><th>座號 / 姓名</th><th>繳交狀態（點擊立即同步）</th></tr></thead>
+            <tbody id="helperHwListBody"></tbody>
+          </table>
+        </div>
+        <div id="helperHwGrid" class="seat-grid hidden"></div>
+      </div>
+      <div class="card space-y">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
+          <div>
+            <h3 id="helperNotesTitle" style="font-size:18px;font-weight:800;">小老師｜登記本科作業與小考預告</h3>
+            <p style="font-size:13px;color:#64748b;margin-top:2px;">新增後自動同步至「線上聯絡簿」與「教室大屏今日提醒」</p>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <label for="helperNoteDateInput" style="font-size:12.5px;font-weight:800;color:#475569;">日期：</label>
+            <input id="helperNoteDateInput" type="date" class="input-field" style="width:auto;padding:6px 10px;font-size:13px;font-weight:700;" />
+          </div>
+        </div>
+        <form id="helperAddNoteForm" style="display:flex;flex-wrap:wrap;gap:8px;">
+          <select id="helperNoteCategory" class="input-field" style="width:140px;">
+            <option value="作業">本科作業</option>
+            <option value="考試">小考預告</option>
+            <option value="提醒">攜帶物品／提醒</option>
+          </select>
+          <input id="helperNoteContentInput" type="text" required class="input-field" style="flex:1;min-width:220px;" placeholder="輸入本科作業或小考範圍（例如：習作 P.20–22 明天交）" />
+          <button type="submit" class="btn-primary">同步到聯絡簿</button>
+        </form>
+        <div id="helperNoteList" style="border:1px solid var(--border);border-radius:12px;overflow:hidden;"></div>
+      </div>
+
+      <div class="card space-y">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+          <div>
+            <h3 id="helperExamTitle" style="font-size:18px;font-weight:800;">小老師｜登記本科考試成績</h3>
+            <p style="font-size:13px;color:#64748b;margin-top:2px;">登錄後考試長將即時看到填寫進度；輸入分數按 Enter 自動跳下一位</p>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <input id="helperNewExamInput" type="text" class="input-field" style="width:200px;" placeholder="新增本科考試名稱" />
+            <button id="helperAddExamBtn" class="btn-primary" style="white-space:nowrap;">新增本科考試</button>
+          </div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <label style="font-size:14px;font-weight:800;">選擇本科考試：</label>
+            <select id="helperExamSelect" class="input-field" style="width:auto;"></select>
+            <span id="helperExamFillBadge" style="font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;background:#eef2ff;color:#4338ca;"></span>
+          </div>
+          <div class="mode-switch">
+            <button data-mode-module="helperExam" data-mode-val="list" class="mode-btn">📋 清單模式</button>
+            <button data-mode-module="helperExam" data-mode-val="grid" class="mode-btn">⊞ 格狀模式</button>
+          </div>
+        </div>
+        <div id="helperExamSummaryCards" class="stat-4"></div>
+        <div id="helperExamListWrap" style="overflow-x:auto;">
+          <table>
+            <thead><tr><th>座號 / 姓名</th><th style="width:140px;">分數 (0–100)</th><th>評定狀態</th></tr></thead>
+            <tbody id="helperScoreListBody"></tbody>
+          </table>
+        </div>
+        <div id="helperScoreInputGrid" class="seat-grid hidden"></div>
+      </div>
+    </section>
+
+    <!-- ==================== WORKSPACE: TEACHER ALL-SUBJECT HOMEWORK TRACKER ==================== -->
+    <section id="view-homework" class="workspace-panel hidden space-y">
+      <div class="card space-y">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+          <div>
+            <h3 style="font-size:18px;font-weight:800;">各科作業繳交追蹤（導師總覽／補登）</h3>
+            <p style="font-size:13px;color:#64748b;margin-top:2px;">查看所有科目小老師建立的作業誰交、誰沒交，也可直接新增或補登狀態</p>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <label style="font-size:13px;font-weight:800;color:#475569;">科目篩選：</label>
+            <select id="teacherHwSubjectFilter" class="input-field" style="width:auto;padding:6px 10px;font-size:13px;font-weight:700;"></select>
+          </div>
+        </div>
+        <form id="teacherAddHwForm" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+          <select id="teacherNewHwSubject" class="input-field" style="width:110px;"></select>
+          <input id="teacherNewHwInput" type="text" required class="input-field" style="flex:1;min-width:200px;" placeholder="新增作業名稱（例如：數學習作第3單元）" />
+          <input id="teacherNewHwDate" type="date" class="input-field" style="width:auto;padding:8px 10px;font-size:13px;font-weight:700;" />
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:#475569;cursor:pointer;white-space:nowrap;">
+            <input type="checkbox" id="teacherHwSyncNote" checked />
+            <span>同步到聯絡簿</span>
+          </label>
+          <button type="submit" class="btn-primary" style="white-space:nowrap;">新增作業</button>
+        </form>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding-top:6px;border-top:1px solid #f1f5f9;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <label style="font-size:14px;font-weight:800;">選擇作業：</label>
+            <select id="teacherHwSelect" class="input-field" style="width:auto;"></select>
+            <button id="teacherMarkAllHwBtn" type="button" class="btn-emerald-soft">✓ 全班一鍵設為已交</button>
+            <button id="teacherDeleteHwBtn" type="button" class="btn-rose-soft">刪除作業</button>
+          </div>
+          <div class="mode-switch">
+            <button data-mode-module="teacherHw" data-mode-val="list" class="mode-btn">📋 清單模式</button>
+            <button data-mode-module="teacherHw" data-mode-val="grid" class="mode-btn">⊞ 格狀模式</button>
+          </div>
+        </div>
+        <div id="teacherHwSummaryCards" class="stat-4"></div>
+        <div id="teacherHwMissingStrip" class="hidden" style="padding:10px 14px;border-radius:12px;background:#fff1f2;border:1px solid #fecdd3;font-size:13px;color:#9f1239;font-weight:700;"></div>
+        <div id="teacherHwListWrap" style="overflow-x:auto;">
+          <table>
+            <thead><tr><th>座號 / 姓名</th><th>繳交狀態（點擊立即同步）</th></tr></thead>
+            <tbody id="teacherHwListBody"></tbody>
+          </table>
+        </div>
+        <div id="teacherHwGrid" class="seat-grid hidden"></div>
       </div>
     </section>
 
@@ -490,8 +695,14 @@
         </div>
       </div>
       <div class="card space-y">
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <h3 style="font-size:17px;font-weight:800;">今日事項清單</h3>
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding-bottom:12px;border-bottom:1px solid #f1f5f9;">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+            <button id="cbPrevDateBtn" class="btn-secondary" style="padding:6px 10px;font-size:12px;">◀ 較早日期</button>
+            <select id="cbHistorySelect" class="input-field" style="width:auto;padding:6px 10px;font-size:13px;font-weight:700;"></select>
+            <button id="cbNextDateBtn" class="btn-secondary" style="padding:6px 10px;font-size:12px;">較新日期 ▶</button>
+            <input id="cbDatePicker" type="date" class="input-field" style="width:auto;padding:5px 8px;font-size:12.5px;" title="任意選擇日期" />
+            <button id="cbLatestSchoolDayBtn" class="btn-emerald-soft" style="padding:6px 10px;font-size:12px;">最近上課日</button>
+          </div>
           <button id="copyContactBookBtn" class="btn-secondary">複製給家長群組</button>
         </div>
         <div id="onlineContactBookList" class="space-y"></div>
@@ -524,7 +735,7 @@
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
             <div>
               <h3 style="font-size:17px;font-weight:800;">16:00 Gmail 漏登自動提醒</h3>
-              <p id="notifyEmailLabel" style="font-size:12px;color:#64748b;">收件人：linda0582@gmail.com</p>
+              <p id="notifyEmailLabel" style="font-size:12px;color:#64748b;">收件人：載入中...</p>
             </div>
             <span id="auditStatusBadge" style="padding:4px 10px;border-radius:999px;font-size:12px;font-weight:800;"></span>
           </div>
@@ -552,12 +763,48 @@
           <div id="weeklyReportContent" style="border:1px solid var(--border);border-radius:12px;padding:16px;background:#f8fafc;" class="space-y"></div>
         </div>
       </div>
+
+      <div class="card space-y">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
+          <div>
+            <h3 style="font-size:17px;font-weight:800;">🛡️ 刪除與異動稽核紀錄（僅導師可見）</h3>
+            <p style="font-size:12.5px;color:#64748b;margin-top:2px;">幹部或小老師點擊「刪除」時皆改為軟刪除保留紀錄，導師可在此查核誰上傳、誰刪除，並可一鍵還原</p>
+          </div>
+          <span id="deletedAuditCountBadge" style="padding:4px 10px;border-radius:999px;font-size:12px;font-weight:800;background:#f1f5f9;color:#475569;">0 筆</span>
+        </div>
+        <div id="deletedAuditList" style="overflow-x:auto;"></div>
+      </div>
     </section>
   </main>
 
   <div id="toastContainer"></div>
 
   <script>
+    // ▼ 步驟 1：請把下方網址換成你的 Google Apps Script 部署網址（必須以 /exec 結尾）
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycby6TBVGsDg9rq_NnEhqNxpfvDvECJRAPQF6AElAjuYY7vh96tXU1WtgE8uyn52_RZT6yg/exec';
+
+    async function callGasApi(action, args) {
+      if (!GAS_API_URL || GAS_API_URL.includes('請替換成你的部署網址')) {
+        throw new Error('尚未設定 GAS_API_URL，請先在 index.html 填入你的 Apps Script 部署網址（/exec）');
+      }
+      const resp = await fetch(GAS_API_URL, {
+        method: 'POST',
+        mode: 'cors',
+        credentials: 'omit',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: action, args: args || [] })
+      });
+      if (!resp.ok) {
+        throw new Error('連線伺服器失敗（HTTP ' + resp.status + '）');
+      }
+      const data = await resp.json();
+      if (!data || !data.ok) {
+        throw new Error((data && data.error) ? data.error : '伺服器回應錯誤');
+      }
+      return data.result;
+    }
+
     const LOCAL_CHECKS_KEY = 'class_802_prod_local_contact_checks';
     const LOCAL_MODES_KEY = 'class_802_prod_view_modes';
 
@@ -573,15 +820,19 @@
     let session = null;
     let sessionExpiresAt = null;
     let appData = {
-      today: '', todayLabel: '', weekLabel: '',
-      settings: { className: '802', notifyEmail: 'linda0582@gmail.com', autoLogoutMinutes: 10 },
-      students: [], exams: [], notes: [], classroomLogs: [],
+      today: '', todayLabel: '', latestWeekday: '', defaultContactBookDate: '', availableNoteDates: [],
+      weekStart: '', weekEnd: '', weekLabel: '',
+      settings: { className: '802', notifyEmail: '', autoLogoutMinutes: 10, seatCols: 6, seatRows: 5 },
+      helperSubjects: ['國文', '英文', '數學', '自然', '社會'],
+      students: [], exams: [], homeworks: [], notes: [], allNotes: [], classroomLogs: [],
       confirmations: { morningAttendance: false, noonAttendance: false, weeklyScoresSubmitted: false },
-      accounts: []
+      accounts: [],
+      deletedAuditLogs: []
     };
 
     let uiState = {
       teacherView: 'airplay',
+      cadreView: 'work',
       teacherSelectedCadre: 'book',
       perspective: 'teacher',
       seatLayer: 'all',
@@ -589,7 +840,19 @@
       isFullscreen: false,
       clFilter: 'all',
       activeExamId: '',
-      viewModes: loadJson(LOCAL_MODES_KEY, { book: 'list', attendance: 'list', phone: 'list', exam: 'list' })
+      isEditingSeats: false,
+      draftSeatCols: 6,
+      draftSeatRows: 5,
+      draftSlotMap: {},
+      selectedSlot: null,
+      activeHelperExamId: '',
+      activeHelperHwId: '',
+      activeTeacherHwId: '',
+      teacherHwSubjectFilter: 'all',
+      selectedContactDate: '',
+      cadreNoteDate: '',
+      helperNoteDate: '',
+      viewModes: loadJson(LOCAL_MODES_KEY, { book: 'list', attendance: 'list', phone: 'list', exam: 'list', helperExam: 'list', helperHw: 'list', teacherHw: 'list' })
     };
     let localChecks = loadJson(LOCAL_CHECKS_KEY, {});
 
@@ -598,6 +861,28 @@
     }
     function saveJson(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {} }
     const padSeat = n => String(n).padStart(2, '0');
+    function formatYmdLabel(ymd) {
+      if (!ymd) return '';
+      const p = String(ymd).split('-').map(Number);
+      if (p.length !== 3 || p.some(isNaN)) return ymd;
+      const d = new Date(p[0], p[1] - 1, p[2], 12, 0, 0);
+      const days = ['日', '一', '二', '三', '四', '五', '六'];
+      return `${p[0]} 年 ${p[1]} 月 ${p[2]} 日（星期${days[d.getDay()]}）`;
+    }
+    function formatYmdShort(ymd) {
+      if (!ymd) return '';
+      const p = String(ymd).split('-').map(Number);
+      if (p.length !== 3 || p.some(isNaN)) return ymd;
+      const d = new Date(p[0], p[1] - 1, p[2], 12, 0, 0);
+      const days = ['日', '一', '二', '三', '四', '五', '六'];
+      return `${p[0]}/${String(p[1]).padStart(2, '0')}/${String(p[2]).padStart(2, '0')}（${days[d.getDay()]}）`;
+    }
+    function syncDatesFromAppData() {
+      if (!uiState.selectedContactDate && appData.defaultContactBookDate) uiState.selectedContactDate = appData.defaultContactBookDate;
+      if (!uiState.cadreNoteDate && appData.today) uiState.cadreNoteDate = appData.today;
+      if (!uiState.helperNoteDate && appData.today) uiState.helperNoteDate = appData.today;
+    }
+
     const getAuth = () => session && !session.role.startsWith('public') ? { account: session.account, pass: session.pass } : null;
 
     function setSyncStatus(syncing, text) {
@@ -630,30 +915,30 @@
 
     function runServer(fnName, args, onSuccess, onFail) {
       setSyncStatus(true, '儲存中...');
-      google.script.run
-        .withSuccessHandler(res => { setSyncStatus(false, '雲端已同步'); if (onSuccess) onSuccess(res); })
-        .withFailureHandler(err => {
+      callGasApi(fnName, args)
+        .then(res => { setSyncStatus(false, '雲端已同步'); if (onSuccess) onSuccess(res); })
+        .catch(err => {
           setSyncStatus(false, '同步失敗');
           showToast(err && err.message ? err.message : '操作失敗，請稍後再試', 'error');
           if (onFail) onFail(err);
-        })[fnName](...args);
+        });
     }
 
     function fetchCloudData(silent) {
       if (!silent) setSyncStatus(true, '讀取中...');
-      const auth = session && session.role === 'teacher' ? getAuth() : null;
-      google.script.run
-        .withSuccessHandler(data => {
+      const auth = getAuth();
+      callGasApi('getBootstrapData', [auth])
+        .then(data => {
           appData = data;
           if (!uiState.activeExamId && appData.exams.length) uiState.activeExamId = appData.exams[appData.exams.length - 1].id;
+          syncDatesFromAppData();
           setSyncStatus(false, '雲端已同步');
           renderAll();
         })
-        .withFailureHandler(err => {
+        .catch(err => {
           setSyncStatus(false, '讀取失敗');
           if (!silent) showToast('讀取雲端資料失敗：' + (err.message || ''), 'error');
-        })
-        .getBootstrapData(auth);
+        });
     }
 
     // ==================== AUTO-LOGOUT TIMER ====================
@@ -694,7 +979,7 @@
     setInterval(updateSessionTimerUI, 1000);
     // 大屏投影模式每 60 秒自動背景更新
     setInterval(() => {
-      if (session && (session.role === 'public-airplay' || (session.role === 'teacher' && uiState.teacherView === 'airplay'))) {
+      if (session && ((session.role === 'teacher' && uiState.teacherView === 'airplay') || (!session.role.startsWith('public') && session.role !== 'teacher' && uiState.cadreView === 'airplay'))) {
         fetchCloudData(true);
       }
     }, 60000);
@@ -717,6 +1002,8 @@
       renderCadrePhone();
       renderCadreExam();
       renderCadreNotes();
+      renderSubjectHelper();
+      renderTeacherHomework();
       renderCadreClassroom();
       renderOnlineContactBook();
       renderTeacherAdmin();
@@ -733,6 +1020,7 @@
       const header = document.getElementById('appHeader');
       const loginView = document.getElementById('view-login');
       const teacherNav = document.getElementById('teacherNav');
+      const cadreNav = document.getElementById('cadreNav');
       const teacherPicker = document.getElementById('teacherCadrePicker');
       const roleBadge = document.getElementById('currentRoleBadge');
       const logoutBtn = document.getElementById('logoutBtn');
@@ -757,6 +1045,7 @@
 
       if (role === 'teacher') {
         teacherNav.classList.remove('hidden');
+        cadreNav.classList.add('hidden');
         document.querySelectorAll('#teacherNav .nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tview === uiState.teacherView));
         if (uiState.teacherView === 'airplay') document.getElementById('view-airplay').classList.remove('hidden');
         else if (uiState.teacherView === 'admin') document.getElementById('view-admin').classList.remove('hidden');
@@ -765,11 +1054,22 @@
           document.getElementById('teacherCadreSelect').value = uiState.teacherSelectedCadre;
           document.getElementById(`view-${uiState.teacherSelectedCadre}`).classList.remove('hidden');
         }
+      } else if (role === 'public-contactbook') {
+        teacherNav.classList.add('hidden');
+        cadreNav.classList.add('hidden');
+        document.getElementById('view-contactbook').classList.remove('hidden');
       } else {
         teacherNav.classList.add('hidden');
-        if (role === 'public-airplay') document.getElementById('view-airplay').classList.remove('hidden');
-        else if (role === 'public-contactbook') document.getElementById('view-contactbook').classList.remove('hidden');
-        else { const target = document.getElementById(`view-${role}`); if (target) target.classList.remove('hidden'); }
+        cadreNav.classList.remove('hidden');
+        document.querySelectorAll('#cadreNav .nav-btn').forEach(b => b.classList.toggle('active', b.dataset.cview === uiState.cadreView));
+        if (uiState.cadreView === 'airplay') {
+          document.getElementById('view-airplay').classList.remove('hidden');
+        } else if (session.baseRole === 'helper' || role.indexOf('helper:') === 0) {
+          document.getElementById('view-helper').classList.remove('hidden');
+        } else {
+          const target = document.getElementById(`view-${role}`);
+          if (target) target.classList.remove('hidden');
+        }
       }
     }
 
@@ -785,8 +1085,56 @@
       document.getElementById('perspectiveHint').textContent = isTeacher ? '講台在下方（導師看全班）' : '講台在上方（學生看黑板方向）';
       document.querySelectorAll('.layer-btn[data-layer]').forEach(b => b.classList.toggle('active', b.dataset.layer === uiState.seatLayer));
 
-      const ordered = isTeacher ? [...appData.students].reverse() : [...appData.students];
-      document.getElementById('seatingGrid').innerHTML = ordered.map(st => {
+      const canEditSeats = session && session.role === 'teacher';
+      const editBtn = document.getElementById('toggleSeatEditBtn');
+      const editBar = document.getElementById('seatEditorBar');
+      editBtn.classList.toggle('hidden', !canEditSeats);
+      editBtn.textContent = uiState.isEditingSeats ? '退出編輯' : '🪑 編輯座位表';
+      editBar.classList.toggle('hidden', !(canEditSeats && uiState.isEditingSeats));
+
+      const cols = uiState.isEditingSeats ? uiState.draftSeatCols : Number((appData.settings && appData.settings.seatCols) || 6);
+      const minRows = Math.max(1, Math.ceil(appData.students.length / cols));
+      const rows = Math.max(minRows, uiState.isEditingSeats ? uiState.draftSeatRows : Number((appData.settings && appData.settings.seatRows) || 5));
+      if (uiState.isEditingSeats) {
+        document.getElementById('seatColsSelect').value = String(cols);
+        document.getElementById('seatRowsSelect').value = String(rows);
+      }
+
+      const totalSlots = cols * rows;
+      const slotToStudent = {};
+      const unassigned = [];
+      appData.students.forEach((st, idx) => {
+        const sIdx = uiState.isEditingSeats ? uiState.draftSlotMap[st.id] : (st.seatSlot !== undefined ? st.seatSlot : idx);
+        if (sIdx !== undefined && sIdx >= 0 && sIdx < totalSlots && !slotToStudent[sIdx]) {
+          slotToStudent[sIdx] = st;
+        } else {
+          unassigned.push(st);
+        }
+      });
+      unassigned.forEach(st => {
+        for (let k = 0; k < totalSlots; k++) {
+          if (!slotToStudent[k]) {
+            slotToStudent[k] = st;
+            if (uiState.isEditingSeats) uiState.draftSlotMap[st.id] = k;
+            break;
+          }
+        }
+      });
+
+      const slotIndices = Array.from({ length: totalSlots }, (_, i) => i);
+      const displaySlots = isTeacher ? slotIndices.reverse() : slotIndices;
+      const gridEl = document.getElementById('seatingGrid');
+      gridEl.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+
+      gridEl.innerHTML = displaySlots.map(slotIdx => {
+        const st = slotToStudent[slotIdx];
+        const isSel = uiState.isEditingSeats && uiState.selectedSlot === slotIdx;
+        if (!st) {
+          if (uiState.isEditingSeats) {
+            return `<div data-seat-slot="${slotIdx}" class="seat-slot-cell seat-empty-edit ${isSel ? 'seat-selected' : ''}">＋ 空位</div>`;
+          }
+          return `<div class="seat-empty"></div>`;
+        }
         const isAbsent = ['sick', 'leave', 'absent'].includes(st.morning);
         const hasViolation = appData.classroomLogs.some(l => l.studentId === st.id && l.type === '違規');
         let cls = 'seat-ok', badge = '';
@@ -815,7 +1163,7 @@
           if (isAbsent) tags.push(`<span class="pill pill-slate">${(ATTENDANCE_LABELS[st.morning] || ATTENDANCE_LABELS.present).text}</span>`);
           badge = tags.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;">${tags.join('')}</div>` : '<div style="font-size:11px;color:#059669;font-weight:700;margin-top:4px;">✓ 正常</div>';
         }
-        return `<div class="seat-card ${cls}"><div style="display:flex;justify-content:space-between;align-items:center;"><span style="font-size:11px;font-weight:800;opacity:0.75;">${padSeat(st.id)}</span>${uiState.seatLayer !== 'all' ? badge : ''}</div><div style="font-size:14px;font-weight:800;margin-top:2px;">${st.name}</div>${uiState.seatLayer === 'all' ? badge : ''}</div>`;
+        return `<div data-seat-slot="${slotIdx}" class="seat-slot-cell seat-card ${cls} ${uiState.isEditingSeats ? 'seat-editable' : ''} ${isSel ? 'seat-selected' : ''}"><div style="display:flex;justify-content:space-between;align-items:center;"><span style="font-size:11px;font-weight:800;opacity:0.75;">${padSeat(st.id)}</span>${uiState.seatLayer !== 'all' ? badge : ''}</div><div style="font-size:14px;font-weight:800;margin-top:2px;">${st.name}</div>${uiState.seatLayer === 'all' ? badge : ''}</div>`;
       }).join('');
 
       const missing = appData.students.filter(s => s.book === 'missing');
@@ -835,6 +1183,29 @@
       document.getElementById('kpiAttendance').textContent = `${appData.students.filter(s => s.morning === 'present' || s.morning === 'late').length}/${appData.students.length}`;
       document.getElementById('kpiPhone').textContent = `${appData.students.filter(s => s.phone === 'in').length}/${appData.students.length}`;
       document.getElementById('kpiClassroom').textContent = `${appData.classroomLogs.length} 筆`;
+
+      // 各科作業缺交名單（大屏投影）
+      const hwList = appData.homeworks || [];
+      const hwMissingItems = hwList.map(hw => {
+        const miss = appData.students.filter(s => (hw.submissions && hw.submissions[s.id]) !== 'submitted' && (hw.submissions && hw.submissions[s.id]) !== 'late');
+        return { hw, miss };
+      }).filter(x => x.miss.length > 0);
+      const hwBadge = document.getElementById('airplayHwMissingBadge');
+      const hwListEl = document.getElementById('airplayHwMissingList');
+      if (hwBadge && hwListEl) {
+        hwBadge.textContent = `${hwMissingItems.length} 項有缺交`;
+        hwListEl.innerHTML = !hwMissingItems.length
+          ? '<div style="padding:10px;border-radius:10px;background:#ecfdf5;color:#047857;font-weight:800;text-align:center;font-size:12.5px;">目前各科作業均已繳齊</div>'
+          : hwMissingItems.slice(-6).reverse().map(({ hw, miss }) => `
+            <div style="padding:9px 11px;border-radius:10px;background:#fff7ed;border:1px solid #fed7aa;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
+                <span style="font-weight:800;color:#9a3412;">[${hw.subject}] ${hw.name}</span>
+                <span style="font-size:11px;font-weight:800;color:#c2410c;">缺 ${miss.length} 人</span>
+              </div>
+              <div style="font-size:12px;color:#7c2d12;font-weight:600;line-height:1.5;">${miss.map(s => `${padSeat(s.id)} ${s.name}`).join('、')}</div>
+            </div>
+          `).join('');
+      }
     }
 
     function renderCadreBook() {
@@ -916,17 +1287,63 @@
     function renderCadreExam() {
       const btn = document.getElementById('submitScoresWeeklyBtn');
       btn.className = appData.confirmations.weeklyScoresSubmitted ? 'btn-emerald' : 'btn-amber';
-      btn.textContent = appData.confirmations.weeklyScoresSubmitted ? '✓ 已回報本週成績' : '確認本週分數已登錄';
+      btn.textContent = appData.confirmations.weeklyScoresSubmitted ? '✓ 已確認本週成績監督完畢' : '確認本週分數已監督完畢';
+
+      const subjects = (appData.helperSubjects && appData.helperSubjects.length) ? appData.helperSubjects : ['國文', '英文', '數學', '自然', '社會'];
+      const subSel = document.getElementById('newExamSubjectSelect');
+      if (subSel && !subSel.options.length) {
+        subSel.innerHTML = subjects.map(s => `<option value="${s}">${s}</option>`).join('') + '<option value="一般">其他</option>';
+      }
+
+      // 監督看板：列出各科小老師本週建考與填分進度
+      const totalSt = appData.students.length;
+      let readySubjects = 0;
+      const supRows = subjects.map(sub => {
+        const subExams = appData.exams.filter(ex => ex.subject === sub && (!appData.weekStart || ex.date >= appData.weekStart));
+        if (!subExams.length) {
+          return `<tr>
+            <td style="font-weight:800;">${sub}小老師</td>
+            <td><span class="pill pill-rose">⚠ 本週尚未登記任何考試</span></td>
+            <td><span style="font-size:12px;color:#94a3b8;">待登記</span></td>
+            <td style="text-align:right;font-size:12px;color:#be123c;font-weight:700;">請提醒小老師</td>
+          </tr>`;
+        }
+        const allComplete = subExams.every(ex => Object.values(ex.scores).filter(v => v !== null && v !== '' && !isNaN(Number(v))).length >= totalSt);
+        if (allComplete) readySubjects += 1;
+        return subExams.map((ex, idx) => {
+          const filled = Object.values(ex.scores).filter(v => v !== null && v !== '' && !isNaN(Number(v))).length;
+          const isFull = filled >= totalSt && totalSt > 0;
+          return `<tr>
+            <td style="font-weight:800;">${idx === 0 ? sub + '小老師' : ''}</td>
+            <td>
+              <span style="font-weight:700;">${ex.name}</span>
+              <span style="font-size:11.5px;color:#64748b;margin-left:4px;">(${ex.date})</span>
+              <span class="pill ${isFull ? 'pill-emerald' : 'pill-amber'}" style="margin-left:6px;">已填 ${filled}/${totalSt}</span>
+            </td>
+            <td>
+              <button data-verify-exam="${ex.id}" data-verify-next="${ex.verifiedByExamChief ? '0' : '1'}" class="verify-exam-btn choice-btn ${ex.verifiedByExamChief ? 'choice-ok' : ''}">
+                ${ex.verifiedByExamChief ? '✓ 已核對' : '標記已核對'}
+              </button>
+            </td>
+            <td style="text-align:right;">
+              <button data-jump-exam="${ex.id}" class="jump-exam-btn btn-secondary" style="padding:4px 10px;font-size:12px;">檢視／補登</button>
+            </td>
+          </tr>`;
+        }).join('');
+      });
+      document.getElementById('examSuperviseSummary').textContent = `本週全班填畢科目：${readySubjects} / ${subjects.length}`;
+      document.getElementById('examSuperviseBody').innerHTML = supRows.join('');
+
       const sel = document.getElementById('examSelect');
       if (!appData.exams.length) {
         sel.innerHTML = '<option value="">尚無考試，請先新增</option>';
         document.getElementById('examSummaryCards').innerHTML = '';
-        document.getElementById('scoreListBody').innerHTML = '<tr><td colspan="3" style="text-align:center;color:#94a3b8;padding:24px;">請先於右上方新增一場考試</td></tr>';
+        document.getElementById('scoreListBody').innerHTML = '<tr><td colspan="3" style="text-align:center;color:#94a3b8;padding:24px;">目前尚無考試紀錄</td></tr>';
         document.getElementById('scoreInputGrid').innerHTML = '';
         return;
       }
       if (!appData.exams.some(e => e.id === uiState.activeExamId)) uiState.activeExamId = appData.exams[appData.exams.length - 1].id;
-      sel.innerHTML = appData.exams.map(e => `<option value="${e.id}" ${e.id === uiState.activeExamId ? 'selected' : ''}>${e.name}（${e.date}）</option>`).join('');
+      sel.innerHTML = appData.exams.map(e => `<option value="${e.id}" ${e.id === uiState.activeExamId ? 'selected' : ''}>[${e.subject || '一般'}] ${e.name}（${e.date}）</option>`).join('');
       const exam = appData.exams.find(e => e.id === uiState.activeExamId);
       updateExamSummary(exam);
 
@@ -961,9 +1378,205 @@
     }
 
     function renderCadreNotes() {
-      document.getElementById('cadreNoteList').innerHTML = appData.notes.length === 0
-        ? '<div style="padding:20px;text-align:center;color:#94a3b8;font-size:13px;">尚未新增今日聯絡簿事項</div>'
-        : appData.notes.map(n => `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid #f1f5f9;"><div style="display:flex;align-items:center;gap:8px;"><span style="padding:2px 8px;border-radius:6px;font-size:11px;font-weight:800;background:#eef2ff;color:#4338ca;">${n.category}</span><span style="font-size:14px;font-weight:600;">${n.text}</span></div><button data-del-note="${n.id}" class="del-note-btn" style="color:#e11d48;font-size:12px;font-weight:700;">刪除</button></div>`).join('');
+      const targetDate = uiState.cadreNoteDate || appData.today;
+      const dateInp = document.getElementById('cadreNoteDateInput');
+      if (dateInp && targetDate) dateInp.value = targetDate;
+      const list = (appData.allNotes || []).filter(n => n.date === targetDate);
+      document.getElementById('cadreNoteList').innerHTML = list.length === 0
+        ? `<div style="padding:20px;text-align:center;color:#94a3b8;font-size:13px;">${formatYmdShort(targetDate)} 尚未新增聯絡簿事項</div>`
+        : list.map(n => `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid #f1f5f9;"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span style="padding:2px 8px;border-radius:6px;font-size:11px;font-weight:800;background:#eef2ff;color:#4338ca;">${n.category}</span><span style="font-size:14px;font-weight:600;">${n.text}</span><span style="font-size:11px;color:#94a3b8;">（${n.author || '副學藝'}）</span></div><button data-del-note="${n.id}" class="del-note-btn" style="color:#e11d48;font-size:12px;font-weight:700;">刪除</button></div>`).join('');
+    }
+
+    function renderHomeworkTrackerUI(opts) {
+      const { hwList, activeId, setActiveId, selectEl, summaryEl, stripEl, listWrapEl, listBodyEl, gridEl, markAllBtn, delBtn, modeKey, emptyMsg, dataAttr } = opts;
+      const mode = uiState.viewModes[modeKey] || 'list';
+      listWrapEl.classList.toggle('hidden', mode !== 'list');
+      gridEl.classList.toggle('hidden', mode === 'list');
+
+      if (!hwList.length) {
+        selectEl.innerHTML = `<option value="">${emptyMsg}</option>`;
+        markAllBtn.disabled = true;
+        delBtn.disabled = true;
+        summaryEl.innerHTML = '';
+        stripEl.classList.add('hidden');
+        listBodyEl.innerHTML = `<tr><td colspan="2" style="text-align:center;color:#94a3b8;padding:24px;">${emptyMsg}</td></tr>`;
+        gridEl.innerHTML = '';
+        return;
+      }
+      markAllBtn.disabled = false;
+      delBtn.disabled = false;
+      let curId = activeId;
+      if (!hwList.some(h => h.id === curId)) {
+        curId = hwList[hwList.length - 1].id;
+        setActiveId(curId);
+      }
+      selectEl.innerHTML = hwList.map(h => `<option value="${h.id}" ${h.id === curId ? 'selected' : ''}>[${h.subject}] ${h.name}（${h.date || ''}）</option>`).join('');
+      const hw = hwList.find(h => h.id === curId);
+      const subs = hw.submissions || {};
+      const total = appData.students.length;
+      const submittedCnt = appData.students.filter(s => subs[s.id] === 'submitted').length;
+      const lateCnt = appData.students.filter(s => subs[s.id] === 'late').length;
+      const missingStudents = appData.students.filter(s => subs[s.id] !== 'submitted' && subs[s.id] !== 'late');
+      const missingCnt = missingStudents.length;
+      const rate = total ? Math.round(((submittedCnt + lateCnt) / total) * 100) + '%' : '--';
+
+      summaryEl.innerHTML = `
+        <div class="card" style="padding:12px;background:#ecfdf5;border-color:#a7f3d0;"><div style="font-size:12px;color:#047857;">已交人數</div><div style="font-size:20px;font-weight:800;color:#059669;">${submittedCnt} 人</div></div>
+        <div class="card" style="padding:12px;background:#fffbeb;border-color:#fde68a;"><div style="font-size:12px;color:#b45309;">補交人數</div><div style="font-size:20px;font-weight:800;color:#d97706;">${lateCnt} 人</div></div>
+        <div class="card" style="padding:12px;background:#fff1f2;border-color:#fecdd3;"><div style="font-size:12px;color:#be123c;">缺交人數</div><div style="font-size:20px;font-weight:800;color:#e11d48;">${missingCnt} 人</div></div>
+        <div class="card" style="padding:12px;background:#f8fafc;"><div style="font-size:12px;color:#64748b;">繳交率</div><div style="font-size:20px;font-weight:800;color:#4338ca;">${rate}</div></div>
+      `;
+
+      if (missingCnt > 0) {
+        stripEl.classList.remove('hidden');
+        stripEl.style.background = '#fff1f2'; stripEl.style.borderColor = '#fecdd3'; stripEl.style.color = '#9f1239';
+        stripEl.textContent = `未交名單（${missingCnt} 人）：` + missingStudents.map(s => `${padSeat(s.id)} ${s.name}`).join('、');
+      } else {
+        stripEl.classList.remove('hidden');
+        stripEl.style.background = '#ecfdf5'; stripEl.style.borderColor = '#a7f3d0'; stripEl.style.color = '#047857';
+        stripEl.textContent = '✓ 本項作業全班已繳齊！';
+      }
+
+      listBodyEl.innerHTML = appData.students.map(s => {
+        const st = subs[s.id] || 'missing';
+        return `<tr>
+          <td style="font-weight:800;white-space:nowrap;"><span style="color:#94a3b8;font-family:monospace;margin-right:8px;">${padSeat(s.id)}</span>${s.name}</td>
+          <td>
+            <button type="button" data-${dataAttr}-sid="${s.id}" data-hw-val="submitted" class="hw-choice-btn choice-btn ${st === 'submitted' ? 'choice-ok' : ''}">已交</button>
+            <button type="button" data-${dataAttr}-sid="${s.id}" data-hw-val="late" class="hw-choice-btn choice-btn ${st === 'late' ? 'choice-amber' : ''}">補交</button>
+            <button type="button" data-${dataAttr}-sid="${s.id}" data-hw-val="missing" class="hw-choice-btn choice-btn ${st === 'missing' ? 'choice-rose' : ''}">缺交</button>
+          </td>
+        </tr>`;
+      }).join('');
+
+      gridEl.innerHTML = appData.students.map(s => {
+        const st = subs[s.id] || 'missing';
+        const cardCls = st === 'submitted' ? 'seat-ok' : st === 'late' ? 'seat-amber' : 'seat-rose';
+        return `<div class="seat-card ${cardCls}" style="display:flex;flex-direction:column;gap:6px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:11px;font-weight:800;opacity:0.75;">${padSeat(s.id)}</span>
+            <span style="font-size:13.5px;font-weight:800;">${s.name}</span>
+          </div>
+          <div style="display:flex;gap:3px;">
+            <button type="button" data-${dataAttr}-sid="${s.id}" data-hw-val="submitted" class="hw-choice-btn choice-btn ${st === 'submitted' ? 'choice-ok' : ''}" style="flex:1;padding:4px 0;margin:0;">已交</button>
+            <button type="button" data-${dataAttr}-sid="${s.id}" data-hw-val="late" class="hw-choice-btn choice-btn ${st === 'late' ? 'choice-amber' : ''}" style="flex:1;padding:4px 0;margin:0;">補交</button>
+            <button type="button" data-${dataAttr}-sid="${s.id}" data-hw-val="missing" class="hw-choice-btn choice-btn ${st === 'missing' ? 'choice-rose' : ''}" style="flex:1;padding:4px 0;margin:0;">缺交</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function renderTeacherHomework() {
+      const subjects = (appData.helperSubjects && appData.helperSubjects.length) ? appData.helperSubjects : ['國文', '英文', '數學', '自然', '社會'];
+      const filterEl = document.getElementById('teacherHwSubjectFilter');
+      if (filterEl) {
+        const curF = uiState.teacherHwSubjectFilter || 'all';
+        filterEl.innerHTML = `<option value="all" ${curF === 'all' ? 'selected' : ''}>全部科目</option>` + subjects.map(s => `<option value="${s}" ${curF === s ? 'selected' : ''}>${s}</option>`).join('') + `<option value="一般" ${curF === '一般' ? 'selected' : ''}>其他</option>`;
+      }
+      const newSubEl = document.getElementById('teacherNewHwSubject');
+      if (newSubEl && !newSubEl.options.length) {
+        newSubEl.innerHTML = subjects.map(s => `<option value="${s}">${s}</option>`).join('') + '<option value="一般">其他</option>';
+      }
+      const dateEl = document.getElementById('teacherNewHwDate');
+      if (dateEl && !dateEl.value && appData.today) dateEl.value = appData.today;
+
+      const allHw = appData.homeworks || [];
+      const filtered = uiState.teacherHwSubjectFilter === 'all' ? allHw : allHw.filter(h => h.subject === uiState.teacherHwSubjectFilter);
+      renderHomeworkTrackerUI({
+        hwList: filtered,
+        activeId: uiState.activeTeacherHwId,
+        setActiveId: id => { uiState.activeTeacherHwId = id; },
+        selectEl: document.getElementById('teacherHwSelect'),
+        summaryEl: document.getElementById('teacherHwSummaryCards'),
+        stripEl: document.getElementById('teacherHwMissingStrip'),
+        listWrapEl: document.getElementById('teacherHwListWrap'),
+        listBodyEl: document.getElementById('teacherHwListBody'),
+        gridEl: document.getElementById('teacherHwGrid'),
+        markAllBtn: document.getElementById('teacherMarkAllHwBtn'),
+        delBtn: document.getElementById('teacherDeleteHwBtn'),
+        modeKey: 'teacherHw',
+        emptyMsg: '尚無作業紀錄，請先於上方新增',
+        dataAttr: 'thw'
+      });
+    }
+
+    function renderSubjectHelper() {
+      if (!session || session.baseRole !== 'helper') return;
+      const sub = session.subject || '';
+      document.getElementById('helperHwTitle').textContent = `${sub}小老師｜本科作業繳交追蹤（誰交／誰沒交）`;
+      const hDateInp = document.getElementById('helperNewHwDate');
+      if (hDateInp && !hDateInp.value && appData.today) hDateInp.value = appData.today;
+      const myHws = (appData.homeworks || []).filter(h => h.subject === sub);
+      renderHomeworkTrackerUI({
+        hwList: myHws,
+        activeId: uiState.activeHelperHwId,
+        setActiveId: id => { uiState.activeHelperHwId = id; },
+        selectEl: document.getElementById('helperHwSelect'),
+        summaryEl: document.getElementById('helperHwSummaryCards'),
+        stripEl: document.getElementById('helperHwMissingStrip'),
+        listWrapEl: document.getElementById('helperHwListWrap'),
+        listBodyEl: document.getElementById('helperHwListBody'),
+        gridEl: document.getElementById('helperHwGrid'),
+        markAllBtn: document.getElementById('helperMarkAllHwBtn'),
+        delBtn: document.getElementById('helperDeleteHwBtn'),
+        modeKey: 'helperHw',
+        emptyMsg: `尚無${sub}科作業，請先於上方新增`,
+        dataAttr: 'hhw'
+      });
+
+      document.getElementById('helperNotesTitle').textContent = `${sub}小老師｜登記聯絡簿提醒與小考預告`;
+      document.getElementById('helperExamTitle').textContent = `${sub}小老師｜登記本科考試成績`;
+
+      const targetDate = uiState.helperNoteDate || appData.today;
+      const dInp = document.getElementById('helperNoteDateInput');
+      if (dInp && targetDate) dInp.value = targetDate;
+      const myNotes = (appData.allNotes || []).filter(n => n.date === targetDate && n.author === session.label);
+      document.getElementById('helperNoteList').innerHTML = !myNotes.length
+        ? `<div style="padding:18px;text-align:center;color:#94a3b8;font-size:13px;">${formatYmdShort(targetDate)} 尚未登記${sub}科作業或預告</div>`
+        : myNotes.map(n => `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid #f1f5f9;"><div style="display:flex;align-items:center;gap:8px;"><span style="padding:2px 8px;border-radius:6px;font-size:11px;font-weight:800;background:#eef2ff;color:#4338ca;">${n.category}</span><span style="font-size:14px;font-weight:600;">${n.text}</span></div><button data-del-helper-note="${n.id}" class="del-helper-note-btn" style="color:#e11d48;font-size:12px;font-weight:700;">刪除</button></div>`).join('');
+
+      const myExams = appData.exams.filter(ex => ex.subject === sub);
+      const sel = document.getElementById('helperExamSelect');
+      const fillBadge = document.getElementById('helperExamFillBadge');
+      if (!myExams.length) {
+        sel.innerHTML = `<option value="">尚無${sub}科考試，請先新增</option>`;
+        fillBadge.textContent = '';
+        document.getElementById('helperExamSummaryCards').innerHTML = '';
+        document.getElementById('helperScoreListBody').innerHTML = `<tr><td colspan="3" style="text-align:center;color:#94a3b8;padding:24px;">請先於右上方新增一場「${sub}」考試</td></tr>`;
+        document.getElementById('helperScoreInputGrid').innerHTML = '';
+        return;
+      }
+      if (!myExams.some(e => e.id === uiState.activeHelperExamId)) uiState.activeHelperExamId = myExams[myExams.length - 1].id;
+      sel.innerHTML = myExams.map(e => `<option value="${e.id}" ${e.id === uiState.activeHelperExamId ? 'selected' : ''}>${e.name}（${e.date}）</option>`).join('');
+      const exam = myExams.find(e => e.id === uiState.activeHelperExamId);
+      const vals = Object.values(exam.scores).filter(v => v !== null && v !== '' && !isNaN(Number(v))).map(Number);
+      fillBadge.textContent = `已登分 ${vals.length} / ${appData.students.length} 人` + (exam.verifiedByExamChief ? '｜✓ 考試長已核對' : '');
+
+      const avg = vals.length ? (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1) : '--';
+      const pass = vals.length ? Math.round((vals.filter(v => v >= 60).length / vals.length) * 100) + '%' : '--';
+      const max = vals.length ? Math.max(...vals) : '--';
+      const low = vals.filter(v => v < 60).length;
+      document.getElementById('helperExamSummaryCards').innerHTML = `
+        <div class="card" style="padding:12px;background:#f8fafc;"><div style="font-size:12px;color:#64748b;">班級平均</div><div style="font-size:20px;font-weight:800;color:#4338ca;">${avg}</div></div>
+        <div class="card" style="padding:12px;background:#f8fafc;"><div style="font-size:12px;color:#64748b;">及格率 (≥60)</div><div style="font-size:20px;font-weight:800;color:#059669;">${pass}</div></div>
+        <div class="card" style="padding:12px;background:#f8fafc;"><div style="font-size:12px;color:#64748b;">最高分</div><div style="font-size:20px;font-weight:800;">${max}</div></div>
+        <div class="card" style="padding:12px;background:#f8fafc;"><div style="font-size:12px;color:#64748b;">待加強 (&lt;60)</div><div style="font-size:20px;font-weight:800;color:#e11d48;">${low} 人</div></div>
+      `;
+
+      const isList = uiState.viewModes.helperExam === 'list';
+      document.getElementById('helperExamListWrap').classList.toggle('hidden', !isList);
+      document.getElementById('helperScoreInputGrid').classList.toggle('hidden', isList);
+
+      document.getElementById('helperScoreListBody').innerHTML = appData.students.map((s, idx) => {
+        const val = exam.scores[s.id], num = (val !== null && val !== undefined && val !== '') ? Number(val) : null;
+        const statusHtml = num === null ? '<span class="pill pill-slate">缺考／未填</span>' : num < 60 ? '<span class="pill pill-rose">待加強</span>' : '<span class="pill pill-emerald">及格</span>';
+        return `<tr><td style="font-weight:800;white-space:nowrap;"><span style="color:#94a3b8;font-family:monospace;margin-right:8px;">${padSeat(s.id)}</span>${s.name}</td><td><input type="number" min="0" max="100" data-hscore-sid="${s.id}" data-hscore-idx="${idx}" value="${num !== null ? num : ''}" placeholder="缺考" class="helper-score-input input-field" style="width:96px;text-align:center;font-weight:800;padding:6px;" /></td><td id="hscore-status-${s.id}">${statusHtml}</td></tr>`;
+      }).join('');
+
+      document.getElementById('helperScoreInputGrid').innerHTML = appData.students.map((s, idx) => {
+        const val = exam.scores[s.id], num = (val !== null && val !== undefined && val !== '') ? Number(val) : null, low = num !== null && num < 60;
+        return `<div class="seat-card ${low ? 'seat-rose' : ''}" style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><div><div style="font-size:11px;color:#94a3b8;font-weight:800;">${padSeat(s.id)}</div><div style="font-size:13.5px;font-weight:800;">${s.name}</div></div><input type="number" min="0" max="100" data-hscore-sid="${s.id}" data-hscore-idx="${idx}" value="${num !== null ? num : ''}" placeholder="缺考" class="helper-score-input input-field" style="width:66px;text-align:center;font-weight:800;padding:6px;" /></div>`;
+      }).join('');
     }
 
     function renderCadreClassroom() {
@@ -983,14 +1596,27 @@
     }
 
     function renderOnlineContactBook() {
-      document.getElementById('cbDateTitle').textContent = appData.todayLabel || '';
-      const doneCount = appData.notes.filter(n => !!localChecks[n.id]).length;
-      document.getElementById('contactBookProgress').textContent = `${doneCount} / ${appData.notes.length}`;
-      document.getElementById('onlineContactBookList').innerHTML = !appData.notes.length
-        ? '<div style="padding:20px;text-align:center;color:#94a3b8;font-size:14px;">今日尚無聯絡事項</div>'
-        : appData.notes.map(n => {
+      const selDate = uiState.selectedContactDate || appData.defaultContactBookDate || appData.today;
+      const isDefaultLatest = selDate === appData.defaultContactBookDate;
+      document.getElementById('cbDateTitle').textContent = formatYmdLabel(selDate) + (isDefaultLatest ? '（最近上課日）' : '');
+
+      const dates = Array.from(new Set([...(appData.availableNoteDates || []), appData.defaultContactBookDate, selDate].filter(Boolean))).sort().reverse();
+      const selEl = document.getElementById('cbHistorySelect');
+      selEl.innerHTML = dates.map(d => `<option value="${d}" ${d === selDate ? 'selected' : ''}>${formatYmdShort(d)}${d === appData.defaultContactBookDate ? '（最近上課日）' : ''}</option>`).join('');
+      document.getElementById('cbDatePicker').value = selDate || '';
+
+      const curIdx = dates.indexOf(selDate);
+      document.getElementById('cbPrevDateBtn').disabled = curIdx === -1 || curIdx >= dates.length - 1;
+      document.getElementById('cbNextDateBtn').disabled = curIdx <= 0;
+
+      const dayNotes = (appData.allNotes || []).filter(n => n.date === selDate);
+      const doneCount = dayNotes.filter(n => !!localChecks[n.id]).length;
+      document.getElementById('contactBookProgress').textContent = `${doneCount} / ${dayNotes.length}`;
+      document.getElementById('onlineContactBookList').innerHTML = !dayNotes.length
+        ? `<div style="padding:24px;text-align:center;color:#94a3b8;font-size:14px;">${formatYmdShort(selDate)} 尚無聯絡簿事項紀錄</div>`
+        : dayNotes.map(n => {
           const isDone = !!localChecks[n.id];
-          return `<label style="display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border-radius:12px;border:1px solid ${isDone ? '#a7f3d0' : '#e2e8f0'};background:${isDone ? '#ecfdf5' : '#fff'};cursor:pointer;"><input type="checkbox" data-check-note="${n.id}" class="note-check" style="margin-top:4px;" ${isDone ? 'checked' : ''} /><div><span style="padding:2px 7px;border-radius:6px;font-size:11px;font-weight:800;background:#eef2ff;color:#4338ca;margin-right:6px;">${n.category}</span><span style="font-size:14px;font-weight:600;${isDone ? 'text-decoration:line-through;color:#94a3b8;' : ''}">${n.text}</span></div></label>`;
+          return `<label style="display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border-radius:12px;border:1px solid ${isDone ? '#a7f3d0' : '#e2e8f0'};background:${isDone ? '#ecfdf5' : '#fff'};cursor:pointer;"><input type="checkbox" data-check-note="${n.id}" class="note-check" style="margin-top:4px;" ${isDone ? 'checked' : ''} /><div style="flex:1;"><span style="padding:2px 7px;border-radius:6px;font-size:11px;font-weight:800;background:#eef2ff;color:#4338ca;margin-right:6px;">${n.category}</span><span style="font-size:14px;font-weight:600;${isDone ? 'text-decoration:line-through;color:#94a3b8;' : ''}">${n.text}</span><span style="font-size:11px;color:#94a3b8;margin-left:6px;">— ${n.author || '副學藝'}</span></div></label>`;
         }).join('');
     }
 
@@ -998,7 +1624,7 @@
       if (!session || session.role !== 'teacher') return;
       const alSel = document.getElementById('autoLogoutSelect');
       if (alSel) alSel.value = String((appData.settings && appData.settings.autoLogoutMinutes) || 10);
-      document.getElementById('notifyEmailLabel').textContent = `收件人：${(appData.settings && appData.settings.notifyEmail) || 'linda0582@gmail.com'}`;
+      document.getElementById('notifyEmailLabel').textContent = `收件人：${(appData.settings && appData.settings.notifyEmail) || '（尚未設定）'}`;
 
       if (appData.accounts && appData.accounts.length) {
         document.getElementById('accountManagerGrid').innerHTML = appData.accounts.map(a => `
@@ -1052,7 +1678,33 @@
         <div class="card" style="padding:12px;"><div style="font-weight:800;font-size:13px;margin-bottom:8px;">3. 本週考試成績摘要</div>${examRows.length ? `<table><thead><tr><th>科目名稱</th><th>日期</th><th>班平均</th><th>待加強 (&lt;60)</th></tr></thead><tbody>${examRows.map(r => `<tr><td style="font-weight:800;">${r.name}</td><td>${r.date}</td><td style="font-weight:800;color:#4338ca;">${r.avg}</td><td style="color:#be123c;">${r.low}</td></tr>`).join('')}</tbody></table>` : '<div style="font-size:12.5px;color:#94a3b8;">尚無考試紀錄</div>'}</div>
         <div class="card" style="padding:12px;"><div style="font-weight:800;font-size:13px;margin-bottom:6px;">4. 本週課堂老師登記紀錄（${appData.classroomLogs.length} 筆）</div>${appData.classroomLogs.length ? `<ul style="padding-left:18px;font-size:12.5px;color:#475569;line-height:1.7;">${appData.classroomLogs.map(l => { const st = appData.students.find(s => s.id === l.studentId); return `<li>[${l.type}] ${l.date} ${l.period}｜<strong>${st ? padSeat(st.id) + ' ' + st.name : ''}</strong>（${l.teacher}）：${l.reason}</li>`; }).join('')}</ul>` : '<div style="font-size:12.5px;color:#94a3b8;">無</div>'}</div>
         <div class="card" style="padding:12px;"><div style="font-weight:800;font-size:13px;margin-bottom:6px;">5. 今日重點聯絡事項</div>${appData.notes.length ? `<ul style="padding-left:18px;font-size:12.5px;color:#475569;">${appData.notes.map(n => `<li>[${n.category}] ${n.text}</li>`).join('')}</ul>` : '<div style="font-size:12.5px;color:#94a3b8;">無</div>'}</div>
+        <div class="card" style="padding:12px;"><div style="font-weight:800;font-size:13px;margin-bottom:6px;">6. 各科作業缺交彙整</div>${(() => {
+          const hws = (appData.homeworks || []).map(hw => ({ hw, miss: appData.students.filter(s => (hw.submissions && hw.submissions[s.id]) !== 'submitted' && (hw.submissions && hw.submissions[s.id]) !== 'late') })).filter(x => x.miss.length > 0);
+          return hws.length ? `<ul style="padding-left:18px;font-size:12.5px;color:#475569;line-height:1.7;">${hws.map(({ hw, miss }) => `<li><strong>[${hw.subject}] ${hw.name}</strong>（缺 ${miss.length} 人）：${miss.map(s => padSeat(s.id) + ' ' + s.name).join('、')}</li>`).join('')}</ul>` : '<div style="font-size:12.5px;color:#059669;font-weight:700;">目前各科作業均已繳齊</div>';
+        })()}</div>
       `;
+
+      // 刪除與異動稽核紀錄（僅導師可見）
+      const delLogs = appData.deletedAuditLogs || [];
+      const badgeEl = document.getElementById('deletedAuditCountBadge');
+      const listEl = document.getElementById('deletedAuditList');
+      if (badgeEl && listEl) {
+        badgeEl.textContent = `${delLogs.length} 筆`;
+        badgeEl.style.background = delLogs.length ? '#fff1f2' : '#ecfdf5';
+        badgeEl.style.color = delLogs.length ? '#be123c' : '#047857';
+        listEl.innerHTML = !delLogs.length
+          ? '<div style="padding:16px;text-align:center;color:#059669;font-size:13px;font-weight:700;background:#ecfdf5;border-radius:10px;">目前沒有被刪除的登記紀錄（所有新增與刪除皆會記錄「上傳角色」與「刪除狀態」於試算表）</div>'
+          : `<table><thead><tr><th>類型</th><th>日期</th><th>內容摘要</th><th>原上傳角色</th><th>刪除狀態（操作者與時間）</th><th style="text-align:right;">還原</th></tr></thead><tbody>${delLogs.map(d => `
+              <tr>
+                <td><span class="pill pill-rose">${d.typeLabel}</span></td>
+                <td style="white-space:nowrap;font-size:12.5px;">${d.date || ''}</td>
+                <td style="font-weight:700;">${d.summary}</td>
+                <td style="font-size:12.5px;color:#475569;">${d.uploader || '--'}</td>
+                <td style="font-size:12.5px;color:#be123c;font-weight:700;">${d.deleteStatus}</td>
+                <td style="text-align:right;"><button type="button" data-restore-type="${d.sheetType}" data-restore-id="${d.id}" class="restore-audit-btn btn-emerald-soft">↩ 還原</button></td>
+              </tr>
+            `).join('')}</tbody></table>`;
+      }
     }
 
     // ==================== EVENTS ====================
@@ -1062,28 +1714,29 @@
       const pwd = document.getElementById('loginPassword').value.trim();
       const btn = document.getElementById('loginSubmitBtn');
       btn.disabled = true; btn.textContent = '驗證中...';
-      google.script.run
-        .withSuccessHandler(res => {
+      callGasApi('loginUser', [acc, pwd])
+        .then(res => {
           btn.disabled = false; btn.textContent = '登入並前往專屬介面';
           if (!res.ok) { showToast(res.message || '帳號或密碼錯誤', 'error'); return; }
           session = res.session;
+          uiState.cadreView = 'work';
           appData = res.data;
           if (!uiState.activeExamId && appData.exams.length) uiState.activeExamId = appData.exams[appData.exams.length - 1].id;
+          syncDatesFromAppData();
           resetSessionExpiry();
           document.getElementById('loginAccount').value = '';
           document.getElementById('loginPassword').value = '';
           renderAll();
           showToast(`歡迎！已自動跳轉至「${session.label}」專屬畫面`, 'success');
         })
-        .withFailureHandler(err => {
+        .catch(err => {
           btn.disabled = false; btn.textContent = '登入並前往專屬介面';
           showToast('登入連線失敗：' + (err.message || ''), 'error');
-        })
-        .loginUser(acc, pwd);
+        });
     });
 
-    document.getElementById('openPublicAirplayBtn').addEventListener('click', () => { session = { role: 'public-airplay', label: '大屏投影（唯讀）' }; sessionExpiresAt = null; renderAll(); fetchCloudData(false); });
     document.getElementById('openPublicContactBookBtn').addEventListener('click', () => { session = { role: 'public-contactbook', label: '線上聯絡簿（唯讀）' }; sessionExpiresAt = null; renderAll(); fetchCloudData(false); });
+    document.querySelectorAll('#cadreNav .nav-btn').forEach(b => b.addEventListener('click', () => { uiState.cadreView = b.dataset.cview; renderAll(); }));
     document.getElementById('logoutBtn').addEventListener('click', () => { session = null; sessionExpiresAt = null; uiState.isFullscreen = false; renderAll(); showToast('已登出並返回首頁'); });
     document.getElementById('manualRefreshBtn').addEventListener('click', () => fetchCloudData(false));
 
@@ -1101,6 +1754,72 @@
     document.querySelectorAll('.layer-btn[data-layer]').forEach(b => b.addEventListener('click', () => { uiState.seatLayer = b.dataset.layer; renderAirplay(); }));
     document.getElementById('toggleFullscreenBtn').addEventListener('click', () => { uiState.isFullscreen = !uiState.isFullscreen; renderRoute(); });
     document.getElementById('exitFullscreenBtn').addEventListener('click', () => { uiState.isFullscreen = false; renderRoute(); });
+
+    function enterSeatEditMode() {
+      uiState.isEditingSeats = true;
+      uiState.selectedSlot = null;
+      uiState.draftSeatCols = Number((appData.settings && appData.settings.seatCols) || 6);
+      uiState.draftSeatRows = Number((appData.settings && appData.settings.seatRows) || 5);
+      uiState.draftSlotMap = {};
+      appData.students.forEach((st, idx) => {
+        uiState.draftSlotMap[st.id] = st.seatSlot !== undefined ? st.seatSlot : idx;
+      });
+      renderAirplay();
+    }
+    document.getElementById('toggleSeatEditBtn').addEventListener('click', () => {
+      if (uiState.isEditingSeats) { uiState.isEditingSeats = false; uiState.selectedSlot = null; renderAirplay(); }
+      else enterSeatEditMode();
+    });
+    document.getElementById('cancelSeatEditBtn').addEventListener('click', () => {
+      uiState.isEditingSeats = false; uiState.selectedSlot = null; renderAirplay();
+    });
+    document.getElementById('seatColsSelect').addEventListener('change', e => {
+      uiState.draftSeatCols = Number(e.target.value); uiState.selectedSlot = null; renderAirplay();
+    });
+    document.getElementById('seatRowsSelect').addEventListener('change', e => {
+      uiState.draftSeatRows = Number(e.target.value); uiState.selectedSlot = null; renderAirplay();
+    });
+    document.getElementById('resetSeatsOrderBtn').addEventListener('click', () => {
+      appData.students.forEach((st, idx) => { uiState.draftSlotMap[st.id] = idx; });
+      uiState.selectedSlot = null; renderAirplay();
+      showToast('已重設為依座號排列（請點「儲存座位表」生效）');
+    });
+    document.getElementById('seatingGrid').addEventListener('click', e => {
+      if (!uiState.isEditingSeats) return;
+      const cell = e.target.closest('.seat-slot-cell'); if (!cell) return;
+      const slotIdx = Number(cell.dataset.seatSlot);
+      if (uiState.selectedSlot === null) {
+        uiState.selectedSlot = slotIdx;
+        renderAirplay();
+        return;
+      }
+      if (uiState.selectedSlot === slotIdx) {
+        uiState.selectedSlot = null;
+        renderAirplay();
+        return;
+      }
+      const fromSlot = uiState.selectedSlot;
+      const toSlot = slotIdx;
+      const fromStudent = appData.students.find(s => uiState.draftSlotMap[s.id] === fromSlot);
+      const toStudent = appData.students.find(s => uiState.draftSlotMap[s.id] === toSlot);
+      if (fromStudent) uiState.draftSlotMap[fromStudent.id] = toSlot;
+      if (toStudent) uiState.draftSlotMap[toStudent.id] = fromSlot;
+      uiState.selectedSlot = null;
+      renderAirplay();
+    });
+    document.getElementById('saveSeatEditBtn').addEventListener('click', () => {
+      const payloadMap = {};
+      appData.students.forEach(st => { payloadMap[String(st.id)] = uiState.draftSlotMap[st.id]; });
+      runServer('saveSeatingLayout', [getAuth(), uiState.draftSeatCols, uiState.draftSeatRows, payloadMap], res => {
+        appData.settings.seatCols = res.seatCols;
+        appData.settings.seatRows = res.seatRows;
+        appData.students.forEach(st => { st.seatSlot = uiState.draftSlotMap[st.id]; });
+        uiState.isEditingSeats = false;
+        uiState.selectedSlot = null;
+        renderAirplay();
+        showToast('座位表已儲存並同步至雲端！', 'success');
+      });
+    });
 
     function submitScan() {
       const inp = document.getElementById('barcodeInput');
@@ -1182,12 +1901,29 @@
     });
 
     document.getElementById('examSelect').addEventListener('change', e => { uiState.activeExamId = e.target.value; renderCadreExam(); });
+    document.getElementById('examSuperviseBody').addEventListener('click', e => {
+      const vBtn = e.target.closest('.verify-exam-btn');
+      if (vBtn) {
+        const eid = vBtn.dataset.verifyExam, nextVal = vBtn.dataset.verifyNext === '1';
+        const ex = appData.exams.find(x => x.id === eid);
+        if (ex) { ex.verifiedByExamChief = nextVal; renderCadreExam(); }
+        runServer('toggleExamVerified', [getAuth(), eid, nextVal], () => showToast(nextVal ? '已標記核對完成' : '已取消核對標記', 'success'));
+        return;
+      }
+      const jBtn = e.target.closest('.jump-exam-btn');
+      if (jBtn) {
+        uiState.activeExamId = jBtn.dataset.jumpExam;
+        renderCadreExam();
+        document.getElementById('examSelect').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    });
     document.getElementById('addExamBtn').addEventListener('click', () => {
       const inp = document.getElementById('newExamNameInput'), name = inp.value.trim();
+      const sub = document.getElementById('newExamSubjectSelect').value || '一般';
       if (!name) { showToast('請輸入考試名稱', 'warning'); return; }
-      runServer('addExam', [getAuth(), name], res => {
-        appData.exams.push({ id: res.id, name, date: appData.today, scores: {} });
-        uiState.activeExamId = res.id; inp.value = ''; renderAll(); showToast(`已新增考試：${name}`, 'success');
+      runServer('addExam', [getAuth(), name, sub], res => {
+        appData.exams.push({ id: res.id, name, date: res.date || appData.today, subject: res.subject || sub, creator: res.creator || '考試長', verifiedByExamChief: false, scores: {} });
+        uiState.activeExamId = res.id; inp.value = ''; renderAll(); showToast(`已新增考試：[${sub}] ${name}`, 'success');
       });
     });
     function handleScoreChange(e) {
@@ -1219,21 +1955,184 @@
       runServer('toggleWeeklyScoresSubmitted', [getAuth(), nextVal], () => showToast(nextVal ? '已回報本週成績' : '已取消回報', 'success'));
     });
 
+    document.getElementById('cadreNoteDateInput').addEventListener('change', e => { uiState.cadreNoteDate = e.target.value; renderCadreNotes(); });
     document.getElementById('addNoteForm').addEventListener('submit', e => {
       e.preventDefault();
       const inp = document.getElementById('noteContentInput'), text = inp.value.trim(); if (!text) return;
       const cat = document.getElementById('noteCategory').value;
-      runServer('addNote', [getAuth(), cat, text], res => {
-        appData.notes.push({ id: res.id, date: appData.today, category: cat, text });
+      const dStr = uiState.cadreNoteDate || appData.today;
+      runServer('addNote', [getAuth(), cat, text, dStr], res => {
+        const item = { id: res.id, date: res.date || dStr, category: res.category || cat, text, author: res.author || '副學藝' };
+        appData.allNotes.push(item);
+        if (item.date === appData.defaultContactBookDate) appData.notes.push(item);
+        if (!appData.availableNoteDates.includes(item.date)) { appData.availableNoteDates.push(item.date); appData.availableNoteDates.sort().reverse(); }
         inp.value = ''; renderAll(); showToast('已新增聯絡簿事項', 'success');
       });
     });
     document.getElementById('cadreNoteList').addEventListener('click', e => {
       const b = e.target.closest('.del-note-btn'); if (!b) return;
       const id = b.dataset.delNote;
-      appData.notes = appData.notes.filter(n => n.id !== id); renderAll();
+      appData.allNotes = appData.allNotes.filter(n => n.id !== id);
+      appData.notes = appData.notes.filter(n => n.id !== id);
+      renderAll();
       runServer('deleteNote', [getAuth(), id]);
     });
+
+    document.getElementById('deletedAuditList').addEventListener('click', e => {
+      const b = e.target.closest('.restore-audit-btn'); if (!b) return;
+      const stype = b.dataset.restoreType, rid = b.dataset.restoreId;
+      runServer('restoreDeletedRecord', [getAuth(), stype, rid], () => {
+        showToast('已還原該筆紀錄，重新同步中...', 'success');
+        fetchCloudData(false);
+      });
+    });
+
+    // 作業繳交追蹤事件（小老師 & 導師共用）
+    function handleHwStatusClick(e, attrPrefix, getHwId) {
+      const b = e.target.closest('.hw-choice-btn'); if (!b) return;
+      const sid = Number(b.getAttribute(`data-${attrPrefix}-sid`));
+      const val = b.dataset.hwVal;
+      const hid = getHwId();
+      const hw = (appData.homeworks || []).find(h => h.id === hid); if (!hw || !sid) return;
+      if (!hw.submissions) hw.submissions = {};
+      hw.submissions[sid] = val;
+      renderAll();
+      runServer('saveHomeworkStatus', [getAuth(), hid, sid, val]);
+    }
+    document.getElementById('helperAddHwForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const inp = document.getElementById('helperNewHwInput'), name = inp.value.trim();
+      if (!name) return;
+      const dueDate = document.getElementById('helperNewHwDate').value || appData.today;
+      const syncNote = document.getElementById('helperHwSyncNote').checked;
+      runServer('addHomework', [getAuth(), name, session.subject, dueDate, syncNote], res => {
+        if (!appData.homeworks) appData.homeworks = [];
+        appData.homeworks.push({ id: res.id, name: res.name, subject: res.subject, date: res.date, creator: res.creator, submissions: {} });
+        uiState.activeHelperHwId = res.id;
+        if (res.syncedNote) {
+          appData.allNotes.push(res.syncedNote);
+          if (res.syncedNote.date === appData.defaultContactBookDate) appData.notes.push(res.syncedNote);
+        }
+        inp.value = ''; renderAll();
+        showToast(syncNote ? `已新增「${res.name}」並同步至聯絡簿` : `已新增「${res.name}」`, 'success');
+      });
+    });
+    document.getElementById('helperHwSelect').addEventListener('change', e => { uiState.activeHelperHwId = e.target.value; renderSubjectHelper(); });
+    document.getElementById('helperHwListBody').addEventListener('click', e => handleHwStatusClick(e, 'hhw', () => uiState.activeHelperHwId));
+    document.getElementById('helperHwGrid').addEventListener('click', e => handleHwStatusClick(e, 'hhw', () => uiState.activeHelperHwId));
+    document.getElementById('helperMarkAllHwBtn').addEventListener('click', () => {
+      const hid = uiState.activeHelperHwId;
+      const hw = (appData.homeworks || []).find(h => h.id === hid); if (!hw) return;
+      hw.submissions = {};
+      appData.students.forEach(s => { hw.submissions[s.id] = 'submitted'; });
+      renderAll();
+      runServer('markAllHomeworkSubmitted', [getAuth(), hid], () => showToast('已將全班設為已交，可直接點選缺交同學', 'success'));
+    });
+    document.getElementById('helperDeleteHwBtn').addEventListener('click', () => {
+      const hid = uiState.activeHelperHwId;
+      const hw = (appData.homeworks || []).find(h => h.id === hid); if (!hw) return;
+      if (!confirm(`確定要刪除作業「${hw.name}」與所有繳交紀錄嗎？`)) return;
+      appData.homeworks = appData.homeworks.filter(h => h.id !== hid);
+      uiState.activeHelperHwId = '';
+      renderAll();
+      runServer('deleteHomework', [getAuth(), hid], () => showToast('已刪除作業', 'info'));
+    });
+
+    document.getElementById('teacherHwSubjectFilter').addEventListener('change', e => { uiState.teacherHwSubjectFilter = e.target.value; uiState.activeTeacherHwId = ''; renderTeacherHomework(); });
+    document.getElementById('teacherAddHwForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const inp = document.getElementById('teacherNewHwInput'), name = inp.value.trim();
+      if (!name) return;
+      const sub = document.getElementById('teacherNewHwSubject').value || '一般';
+      const dueDate = document.getElementById('teacherNewHwDate').value || appData.today;
+      const syncNote = document.getElementById('teacherHwSyncNote').checked;
+      runServer('addHomework', [getAuth(), name, sub, dueDate, syncNote], res => {
+        if (!appData.homeworks) appData.homeworks = [];
+        appData.homeworks.push({ id: res.id, name: res.name, subject: res.subject, date: res.date, creator: res.creator, submissions: {} });
+        uiState.activeTeacherHwId = res.id;
+        if (res.syncedNote) {
+          appData.allNotes.push(res.syncedNote);
+          if (res.syncedNote.date === appData.defaultContactBookDate) appData.notes.push(res.syncedNote);
+        }
+        inp.value = ''; renderAll();
+        showToast(syncNote ? `已新增「${res.name}」並同步至聯絡簿` : `已新增「${res.name}」`, 'success');
+      });
+    });
+    document.getElementById('teacherHwSelect').addEventListener('change', e => { uiState.activeTeacherHwId = e.target.value; renderTeacherHomework(); });
+    document.getElementById('teacherHwListBody').addEventListener('click', e => handleHwStatusClick(e, 'thw', () => uiState.activeTeacherHwId));
+    document.getElementById('teacherHwGrid').addEventListener('click', e => handleHwStatusClick(e, 'thw', () => uiState.activeTeacherHwId));
+    document.getElementById('teacherMarkAllHwBtn').addEventListener('click', () => {
+      const hid = uiState.activeTeacherHwId;
+      const hw = (appData.homeworks || []).find(h => h.id === hid); if (!hw) return;
+      hw.submissions = {};
+      appData.students.forEach(s => { hw.submissions[s.id] = 'submitted'; });
+      renderAll();
+      runServer('markAllHomeworkSubmitted', [getAuth(), hid], () => showToast('已將全班設為已交，可直接點選缺交同學', 'success'));
+    });
+    document.getElementById('teacherDeleteHwBtn').addEventListener('click', () => {
+      const hid = uiState.activeTeacherHwId;
+      const hw = (appData.homeworks || []).find(h => h.id === hid); if (!hw) return;
+      if (!confirm(`確定要刪除作業「${hw.name}」與所有繳交紀錄嗎？`)) return;
+      appData.homeworks = appData.homeworks.filter(h => h.id !== hid);
+      uiState.activeTeacherHwId = '';
+      renderAll();
+      runServer('deleteHomework', [getAuth(), hid], () => showToast('已刪除作業', 'info'));
+    });
+
+    // 小老師事件
+    document.getElementById('helperNoteDateInput').addEventListener('change', e => { uiState.helperNoteDate = e.target.value; renderSubjectHelper(); });
+    document.getElementById('helperAddNoteForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const inp = document.getElementById('helperNoteContentInput'), text = inp.value.trim(); if (!text) return;
+      const cat = document.getElementById('helperNoteCategory').value;
+      const dStr = uiState.helperNoteDate || appData.today;
+      runServer('addNote', [getAuth(), cat, text, dStr], res => {
+        const item = { id: res.id, date: res.date || dStr, category: res.category, text, author: res.author };
+        appData.allNotes.push(item);
+        if (item.date === appData.defaultContactBookDate) appData.notes.push(item);
+        if (!appData.availableNoteDates.includes(item.date)) { appData.availableNoteDates.push(item.date); appData.availableNoteDates.sort().reverse(); }
+        inp.value = ''; renderAll(); showToast('已同步本科事項至聯絡簿', 'success');
+      });
+    });
+    document.getElementById('helperNoteList').addEventListener('click', e => {
+      const b = e.target.closest('.del-helper-note-btn'); if (!b) return;
+      const id = b.dataset.delHelperNote;
+      appData.allNotes = appData.allNotes.filter(n => n.id !== id);
+      appData.notes = appData.notes.filter(n => n.id !== id);
+      renderAll();
+      runServer('deleteNote', [getAuth(), id]);
+    });
+    document.getElementById('helperExamSelect').addEventListener('change', e => { uiState.activeHelperExamId = e.target.value; renderSubjectHelper(); });
+    document.getElementById('helperAddExamBtn').addEventListener('click', () => {
+      const inp = document.getElementById('helperNewExamInput'), name = inp.value.trim();
+      if (!name) { showToast('請輸入考試名稱', 'warning'); return; }
+      runServer('addExam', [getAuth(), name, session.subject], res => {
+        appData.exams.push({ id: res.id, name, date: res.date || appData.today, subject: res.subject || session.subject, creator: res.creator || session.label, verifiedByExamChief: false, scores: {} });
+        uiState.activeHelperExamId = res.id; inp.value = ''; renderAll(); showToast(`已新增本科考試：${name}`, 'success');
+      });
+    });
+    function handleHelperScoreChange(e) {
+      const inp = e.target.closest('.helper-score-input'); if (!inp) return;
+      const sid = Number(inp.dataset.hscoreSid);
+      const exam = appData.exams.find(ex => ex.id === uiState.activeHelperExamId); if (!exam) return;
+      const val = inp.value === '' ? null : Math.max(0, Math.min(100, Number(inp.value)));
+      exam.scores[sid] = val;
+      renderSubjectHelper();
+      runServer('saveExamScore', [getAuth(), exam.id, sid, val === null ? '' : val]);
+    }
+    function handleHelperScoreKeydown(e) {
+      if (e.key !== 'Enter') return;
+      const inp = e.target.closest('.helper-score-input'); if (!inp) return;
+      e.preventDefault();
+      const container = inp.closest('tbody, #helperScoreInputGrid');
+      const all = Array.from(container.querySelectorAll('.helper-score-input'));
+      const next = all[all.indexOf(inp) + 1];
+      if (next) { next.focus(); next.select(); }
+    }
+    document.getElementById('helperScoreListBody').addEventListener('change', handleHelperScoreChange);
+    document.getElementById('helperScoreListBody').addEventListener('keydown', handleHelperScoreKeydown);
+    document.getElementById('helperScoreInputGrid').addEventListener('change', handleHelperScoreChange);
+    document.getElementById('helperScoreInputGrid').addEventListener('keydown', handleHelperScoreKeydown);
 
     document.getElementById('addClassroomLogForm').addEventListener('submit', e => {
       e.preventDefault();
@@ -1262,9 +2161,24 @@
       saveJson(LOCAL_CHECKS_KEY, localChecks);
       renderOnlineContactBook();
     });
+    document.getElementById('cbHistorySelect').addEventListener('change', e => { uiState.selectedContactDate = e.target.value; renderOnlineContactBook(); });
+    document.getElementById('cbDatePicker').addEventListener('change', e => { if (e.target.value) { uiState.selectedContactDate = e.target.value; renderOnlineContactBook(); } });
+    document.getElementById('cbLatestSchoolDayBtn').addEventListener('click', () => { uiState.selectedContactDate = appData.defaultContactBookDate || appData.today; renderOnlineContactBook(); });
+    document.getElementById('cbPrevDateBtn').addEventListener('click', () => {
+      const dates = Array.from(new Set([...(appData.availableNoteDates || []), appData.defaultContactBookDate, uiState.selectedContactDate].filter(Boolean))).sort().reverse();
+      const idx = dates.indexOf(uiState.selectedContactDate);
+      if (idx >= 0 && idx < dates.length - 1) { uiState.selectedContactDate = dates[idx + 1]; renderOnlineContactBook(); }
+    });
+    document.getElementById('cbNextDateBtn').addEventListener('click', () => {
+      const dates = Array.from(new Set([...(appData.availableNoteDates || []), appData.defaultContactBookDate, uiState.selectedContactDate].filter(Boolean))).sort().reverse();
+      const idx = dates.indexOf(uiState.selectedContactDate);
+      if (idx > 0) { uiState.selectedContactDate = dates[idx - 1]; renderOnlineContactBook(); }
+    });
     document.getElementById('copyContactBookBtn').addEventListener('click', () => {
       const clsName = (appData.settings && appData.settings.className) || '802';
-      copyText(`【${clsName} 班 ${appData.todayLabel} 聯絡簿】\n` + appData.notes.map((n, i) => `${i + 1}. [${n.category}] ${n.text}`).join('\n'), '已複製今日聯絡簿');
+      const selDate = uiState.selectedContactDate || appData.defaultContactBookDate || appData.today;
+      const dayNotes = (appData.allNotes || []).filter(n => n.date === selDate);
+      copyText(`【${clsName} 班 ${formatYmdShort(selDate)} 聯絡簿】\n` + (dayNotes.length ? dayNotes.map((n, i) => `${i + 1}. [${n.category}] ${n.text}`).join('\n') : '無事項'), '已複製該日聯絡簿');
     });
 
     document.getElementById('accountManagerGrid').addEventListener('change', e => {
