@@ -1081,8 +1081,6 @@
     setInterval(updateAirplayClock, 1000);
     function renderAirplay() {
       document.getElementById('airplayDateText').textContent = appData.todayLabel || '';
-      document.getElementById('simTimeSelect').value = uiState.simTime;
-      document.getElementById('airplaySlotBadge').textContent = uiState.simTime === '16:00' ? '16:00 放學大屏投影' : '07:50 晨間大屏投影';
       const isTeacher = uiState.perspective === 'teacher';
       document.getElementById('viewTeacherBtn').classList.toggle('active', isTeacher);
       document.getElementById('viewStudentBtn').classList.toggle('active', !isTeacher);
